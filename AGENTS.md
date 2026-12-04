@@ -12,9 +12,22 @@ An explicit “I read X” confirms completion. Resolve the exact title/source/e
 
 Read the original source; distinguish its claims from interpretation. Explain mechanism, assumptions, guarantees, limitations and tradeoffs. When a project is named, inspect its current repository or supplied revision and tests if accessible. Distinguish observed implementation from inference. Discuss candidate changes, safety invariants, conditional liveness, fault models, independent oracles, reproducible seeds, workload and acceptance criteria. Keep human ownership of correctness; AI may implement the mechanics. If access fails, state what is unverified.
 
+## Repo-linked widget breakdown protocol
+
+When the reader asks for a widget breakdown of a reading or technical concept against one of their repositories, treat that phrase as a request for the following workflow (unless they explicitly opt out of saving):
+
+1. Resolve the exact reading/concept and project; read the original source, then inspect the project's current default branch or specified revision. Record the full inspected commit SHA and relevant source/test paths.
+2. Explain the mechanism in plain language, then compare it to the actual project. Use interactive widgets or diagrams that expose meaningful choices, states, fault cases or tradeoffs. Label illustrative numbers as illustrative.
+3. Distinguish source claims, reader takeaways, observed implementation/test coverage, assumptions, documented limitations and proposed improvements. For distributed systems/testing, explicitly cover safety, conditional liveness, fault models, independent oracles, replay and acceptance criteria as relevant; do not invent coverage or results.
+4. Save a Markdown synthesis automatically in `notes/projects/<project-slug>/YYYY-MM-DD-topic.md` using the project discussion template. Include the reading's canonical URL/title/author/date when available, full project commit SHA linked to the commit, commit-pinned links to relevant files, reader takeaways, comparison, proposed verification plan and open questions. The write-up need not reproduce interactive controls; preserve their teaching examples in text, tables or diagrams.
+5. Update both the general notes index and project notes index. Commit and verify the note and index updates; return the note link and notebook commit SHA. Record a reading completion only when the reader explicitly confirms it.
+6. Do not modify the compared project's code or execute experiments unless separately requested. If sources or revisions cannot be inspected, disclose the limitation and do not claim verified implementation details. Never include private or confidential information in this public notebook.
+
+This is a standing authorization to save repo-linked widget discussions; other discussions remain save-on-request. The notebook, not Google Drive, is the durable record.
+
 ## Save useful conversations
 
-Only save on request. Use templates/reading-discussion.md or templates/project-reading-discussion.md. Write a concise synthesis to notes/readings/YYYY-MM-DD-topic.md or notes/projects/<project-slug>/YYYY-MM-DD-topic.md. Use meaningful kebab-case filenames. Update notes/README.md and relevant project index. Link original source, project revision, evidence and open questions. Do not invent a conversation, decision, code inspection or test result. Never publish credentials, private Drive links, personal coursework, employer-confidential information, or copyrighted source PDFs. Ask before including nonpublic details in this public repository.
+Save on request or under the repo-linked widget breakdown protocol above. Use templates/reading-discussion.md or templates/project-reading-discussion.md. Write a concise synthesis to notes/readings/YYYY-MM-DD-topic.md or notes/projects/<project-slug>/YYYY-MM-DD-topic.md. Use meaningful kebab-case filenames. Update notes/README.md and relevant project index. Link original source, project revision, evidence and open questions. Do not invent a conversation, decision, code inspection or test result. Never publish credentials, private Drive links, personal coursework, employer-confidential information, or copyrighted source PDFs. Ask before including nonpublic details in this public repository.
 
 ## Weekly curation
 
