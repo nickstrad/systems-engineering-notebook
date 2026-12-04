@@ -4,7 +4,7 @@
 2. **Property-Based Testing with PropEr** (94) is the next focused book. Start with state-machine models and shrinking.
 3. Choose **Build Your Own Database From Scratch in Go** (91) for an implementation or **Database Internals** (91) for a study of storage structures and recovery.
 4. Use **100 Go Mistakes** (90) for code review, or **Patterns of Distributed Systems** (91) for protocol implementation. **Systems Performance** (97) continues as a chapter-based Linux lab.
-5. When a hosted prototype becomes the project, use the [managed-platform books](#managed-platform-books) by milestone. **Building Multi-Tenant SaaS Architectures** (80) is deferred by the reader until time allows.
+5. When a hosted prototype becomes the project, use the [managed-platform books](book-catalog.md#managed-platform-books) by milestone. **Building Multi-Tenant SaaS Architectures** (80) is deferred by the reader until time allows.
 
 ## Recommended next reading sequence
 
