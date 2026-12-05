@@ -10,13 +10,13 @@ The [platform brief](../systems-engineering-lab-platform.md) describes the produ
 6. Design the application API from those schemas and flows. Specify authorization, validation, error/retry semantics and the behavior of long-running or streamed operations.
 7. Implement and verify the real version in working slices. Replace fake-data boundaries with the application API and provider adapters, then verify migration and deployment separately.
 
-The current change covers steps 1 and 2 as review drafts, a basic Next.js foundation, and the notebook archive. The archived catalogs, tutorial schema, validator, renderer and lessons are inputs to later decisions about importing existing content.
+The current change covers steps 1 and 2 as review drafts, a basic Vite foundation, and the notebook archive. The archived catalogs, tutorial schema, validator, renderer and lessons are inputs to later decisions about importing existing content.
 
 ## Stack and code structure for the real app
 
 | Concern | Direction |
 | --- | --- |
-| Web | Next.js App Router, React, TypeScript, Tailwind CSS and shadcn/ui. |
+| Web | Vite, React, TypeScript, Tailwind CSS and shadcn/ui. Choose the tRPC server adapter and server runtime in step 6. |
 | AI | Vercel AI SDK for model interaction. The model/provider choice is open. |
 | Object storage | Private Cloudflare R2 for uploaded sources and raw evidence. |
 | Database | Neon Postgres with explicit SQL queries and migrations. No ORM. |

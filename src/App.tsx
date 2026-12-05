@@ -13,7 +13,7 @@ const engineeringFlows = [
   },
 ] as const;
 
-export default function Home() {
+export default function App() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-6 py-12 sm:px-12 sm:py-20">
       <header className="border-b border-rule pb-10 sm:pb-14">

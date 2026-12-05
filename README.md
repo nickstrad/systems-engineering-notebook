@@ -13,14 +13,14 @@ A personal workspace for studying distributed systems, developing designs, and l
 
 ## Run locally
 
-Use Node.js 22 or newer.
+Use Node.js 22.12+ or 24+.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The current app is a scaffold for the upcoming fake-data walkthroughs. Use `npm run build` and `npm run typecheck` for production and TypeScript checks.
+Open [localhost:5173](http://localhost:5173). The Vite app is a scaffold for the upcoming fake-data walkthroughs. Use `npm run build` for the production bundle and `npm run preview` to serve it locally.
 
 ## Notebook archive
 
