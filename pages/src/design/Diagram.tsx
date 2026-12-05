@@ -171,7 +171,10 @@ export function DiagramView({ block }: { block: DiagramBlock }) {
   // Edges sharing the same pair of nodes (either direction) fan out so they do not overlap.
   const pairKey = (a: string, b: string) => [a, b].sort().join('\u0000');
   const pairTotals = new Map<string, number>();
-  for (const e of block.edges) pairTotals.set(pairKey(e.from, e.to), (pairTotals.get(pairKey(e.from, e.to)) ?? 0) + 1);
+  for (const e of block.edges) {
+    const key = pairKey(e.from, e.to);
+    pairTotals.set(key, (pairTotals.get(key) ?? 0) + 1);
+  }
   const pairSeen = new Map<string, number>();
 
   const edges = block.edges.flatMap((edge, i) => {

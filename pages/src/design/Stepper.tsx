@@ -12,7 +12,6 @@ export function StepperWidget({ block }: { block: StepperWidgetBlock }) {
     <div
       className="stepper"
       onKeyDown={(event) => {
-        if (event.target instanceof HTMLInputElement) return;
         if (event.key === 'ArrowRight') go(index + 1);
         else if (event.key === 'ArrowLeft') go(index - 1);
       }}

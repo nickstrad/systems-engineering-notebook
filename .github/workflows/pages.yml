@@ -1,9 +1,9 @@
-name: Deploy reading room
+name: Deploy notebook site
 
 on:
   push:
     branches: [main]
-    paths: ["pages/**", "reading/**", ".github/workflows/pages.yml"]
+    paths: ["pages/**", "reading/**", "design/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

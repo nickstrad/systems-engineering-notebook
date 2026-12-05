@@ -23,7 +23,7 @@ function scaled(n: number, units: string[], joiner = ''): string {
   return `${n < 0 ? '-' : ''}${sig3(value)}${joiner}${units[i]}`;
 }
 
-export function formatValue(n: number, format: EstimatorFormat = 'number'): string {
+function formatValue(n: number, format: EstimatorFormat = 'number'): string {
   if (Number.isNaN(n)) return '—';
   if (!Number.isFinite(n)) return n > 0 ? '∞' : '-∞';
   switch (format) {

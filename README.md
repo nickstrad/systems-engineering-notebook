@@ -6,11 +6,12 @@ Build top-tier, transferable expertise in designing, implementing, verifying, di
 
 ## Start here
 
-Open the [reading site](https://nickstrad.github.io/systems-engineering-notebook/) for current reading, both queues, searchable catalogs, completed history, the reserve and the archive.
+Open the [notebook site](https://nickstrad.github.io/systems-engineering-notebook/) for current reading, both queues, searchable catalogs, completed history, the reserve and the archive, plus the Systems design tutorials at `#/design`.
 
 | File | Purpose |
 | --- | --- |
 | [Reading data](reading/README.md) | JSON sources, update instructions and the December 2026 re-rank |
+| [Systems design](design/README.md) | One JSON file per tutorial in `design/`, rendered as the site's Systems design section; authoring guide and schema |
 | [Potential reading](potential.md) | Cross-format reserve |
 | [Engineering guide](engineering/ai-assisted-engineering.md) | Principles, learning roadmap and platform goal |
 | [Reading rubric](engineering/reading-rubric.md) | Six-dimensional fit scoring |

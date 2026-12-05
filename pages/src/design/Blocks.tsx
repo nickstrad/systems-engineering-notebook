@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { DiagramView } from './Diagram';
 import { EstimatorWidget } from './Estimator';
 import { Inline, RichText } from './Inline';
@@ -96,30 +97,38 @@ function Glossary({ block }: { block: GlossaryBlock }) {
   );
 }
 
-function Widget({ block }: { block: WidgetBlock }) {
-  let body;
-  switch (block.kind) {
-    case 'estimator':
-      body = <EstimatorWidget block={block} />;
-      break;
-    case 'stepper':
-      body = <StepperWidget block={block} />;
-      break;
-    default:
-      return <UnknownBlock raw={block} what={`widget kind "${(block as { kind?: unknown }).kind}"`} />;
-  }
+function WidgetFrame({ block, eyebrow, children }: { block: WidgetBlock; eyebrow: string; children: ReactNode }) {
   return (
     <section className="block widget">
-      <p className="eyebrow">{block.kind === 'estimator' ? 'Try it · estimator' : 'Walk through it'}</p>
+      <p className="eyebrow">{eyebrow}</p>
       <h3>{block.title}</h3>
       {block.intro && (
         <p className="widget-intro">
           <Inline text={block.intro} />
         </p>
       )}
-      {body}
+      {children}
     </section>
   );
+}
+
+function Widget({ block }: { block: WidgetBlock }) {
+  switch (block.kind) {
+    case 'estimator':
+      return (
+        <WidgetFrame block={block} eyebrow="Try it · estimator">
+          <EstimatorWidget block={block} />
+        </WidgetFrame>
+      );
+    case 'stepper':
+      return (
+        <WidgetFrame block={block} eyebrow="Walk through it">
+          <StepperWidget block={block} />
+        </WidgetFrame>
+      );
+    default:
+      return <UnknownBlock raw={block} what={`widget kind "${(block as { kind?: unknown }).kind}"`} />;
+  }
 }
 
 function Callout({ block }: { block: CalloutBlock }) {
