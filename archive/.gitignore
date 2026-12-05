@@ -1,0 +1,8 @@
+.DS_Store
+.env
+.env.*
+*.pdf
+
+# Reading room build output
+pages/node_modules/
+pages/dist/

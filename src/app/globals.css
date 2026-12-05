@@ -1,0 +1,18 @@
+@import "tailwindcss" source(none);
+@source "..";
+
+@theme {
+  --color-paper: #f4f1e6;
+  --color-ink: #1e2924;
+  --color-muted: #4d5c53;
+  --color-rule: #c8cbbd;
+  --color-accent: #315c46;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-sans: Optima, Candara, "Segoe UI", sans-serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
