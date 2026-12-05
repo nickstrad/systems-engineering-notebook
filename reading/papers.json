@@ -311,5 +311,55 @@
       5,
       3
     ]
+  },
+  {
+    "id": "architecture-of-a-database-system",
+    "title": "Architecture of a Database System",
+    "kind": "paper",
+    "status": "candidate",
+    "author": "Joseph M. Hellerstein, Michael Stonebraker and James Hamilton",
+    "year": 2007,
+    "source": "https://nowpublishers.com/article/Details/DBS-002",
+    "summary": "One coherent map of a relational DBMS: process models, parallel architectures, the query processor, storage management, transactions and shared components. About 120 pages.",
+    "decision": "Place a new mechanism in the right component and state which neighbours it constrains.",
+    "ai": "Summarise how a chosen open-source engine maps onto each section.",
+    "evidence": "Trace one query through a real engine’s source or EXPLAIN output and match each stage to the monograph.",
+    "minutes": "45–60 min per section; six sittings",
+    "reason": "Shorter first map than Readings in Database Systems. Predates cloud-native and columnar designs.",
+    "score": 76,
+    "ratings": [
+      5,
+      4,
+      2,
+      4,
+      4,
+      2
+    ],
+    "details": "Foundations and Trends in Databases 1(2), pp. 141–259"
+  },
+  {
+    "id": "firecracker-nsdi",
+    "title": "Firecracker: Lightweight Virtualization for Serverless Applications",
+    "kind": "paper",
+    "status": "potential",
+    "author": "Alexandru Agache et al.",
+    "year": 2020,
+    "source": "https://www.usenix.org/conference/nsdi20/presentation/agache",
+    "summary": "Why AWS chose a minimal KVM-based VMM over containers or language isolates for multi-tenant functions, with density, boot-time and overhead measurements.",
+    "decision": "Choose where to put the tenant isolation boundary for untrusted code.",
+    "ai": "Script microVM boot and density measurements.",
+    "evidence": "Measure boot time and per-VM memory overhead and compare with the paper’s reported figures.",
+    "minutes": "35–50 min",
+    "reason": "Primary source to read before the Firecracker MicroVMs book.",
+    "score": 83,
+    "ratings": [
+      5,
+      4,
+      3,
+      4,
+      4,
+      5
+    ],
+    "details": "NSDI 2020"
   }
 ]

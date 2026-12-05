@@ -184,5 +184,527 @@
     "kind": "book",
     "status": "archived",
     "reason": "Historical removal. Product introductory coverage."
+  },
+  {
+    "id": "transaction-processing-gray",
+    "title": "Transaction Processing: Concepts and Techniques",
+    "kind": "book",
+    "status": "archived",
+    "author": "Jim Gray and Andreas Reuter",
+    "source": "https://www.educate.elsevier.com/book/details/9780080519555",
+    "summary": "Implementing transaction managers, WAL, redo/undo, checkpoints, buffer management and transactional access paths. Particularly useful for the AMA's logging and B-tree discussion. Historical platform material warrants selective reading.",
+    "reason": "About 1,000 pages from 1992 kept only as a selective companion. Bernstein, Database Internals and PostgreSQL 14 Internals cover logging and recovery at a sustainable size.",
+    "specialistReport": {
+      "id": "N03",
+      "rank": 3,
+      "outOf": 81
+    },
+    "score": 93,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "principles-model-checking",
+    "title": "Principles of Model Checking",
+    "kind": "book",
+    "status": "archived",
+    "author": "Christel Baier and Joost-Pieter Katoen",
+    "source": "https://mitpress.mit.edu/9780262026499/principles-of-model-checking/",
+    "summary": "Transition systems, temporal properties and algorithms for checking safety and progress. Useful when engineers need to understand verification assumptions and state-space limits. Deeper and less immediately applied than N12.",
+    "reason": "Roughly 1,000 pages of theory against a 5% formal-verification allocation with authoring delegated.",
+    "specialistReport": {
+      "id": "N20",
+      "rank": 27,
+      "outOf": 81
+    },
+    "score": 90,
+    "ratings": [
+      5,
+      5,
+      5,
+      3,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "garbage-collection-handbook",
+    "title": "The Garbage Collection Handbook: The Art of Automatic Memory Management, 2nd edition",
+    "kind": "book",
+    "status": "archived",
+    "author": "Richard Jones, Antony Hosking and Eliot Moss",
+    "source": "https://www.routledge.com/The-Garbage-Collection-Handbook-The-Art-of-Automatic-Memory-Management/Jones-Hosking-Moss/p/book/9781032218038",
+    "summary": "Tracing, barriers, allocation and parallel/concurrent/incremental collection. Fits runtime heap behavior and latency analysis. Relevant to the hosted language runtime, even though ordinary Rust backend ownership is not tracing garbage collection.",
+    "reason": "Justified by a hosted language runtime in the Convex-style study. The Go-centred roadmap does not need a collector-design text.",
+    "specialistReport": {
+      "id": "N16",
+      "rank": 23,
+      "outOf": 81
+    },
+    "score": 90,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "purely-functional-data-structures",
+    "title": "Purely Functional Data Structures",
+    "kind": "book",
+    "status": "archived",
+    "author": "Chris Okasaki",
+    "source": "https://assets.cambridge.org/97805216/63502/excerpt/9780521663502_excerpt.pdf",
+    "summary": "Persistent trees and queues, structural sharing, amortization and lazy scheduling. Useful for retaining immutable versions and cheap in-memory views. Persistence here means preserving earlier data-structure versions, not disk durability or a complete VM snapshot mechanism.",
+    "reason": "Narrow payoff (structural sharing for snapshots) for a demanding book.",
+    "specialistReport": {
+      "id": "N13",
+      "rank": 20,
+      "outOf": 81
+    },
+    "score": 89,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "external-memory",
+    "title": "Algorithms and Data Structures for External Memory",
+    "kind": "book",
+    "status": "archived",
+    "author": "Jeffrey Scott Vitter",
+    "source": "https://www.nowpublishers.com/article/DownloadSummary/TCS-014#page=6",
+    "summary": "Designing indexes, sorting and buffered algorithms around block I/O and locality. Teaches how to reason about storage costs beyond CPU complexity. Book-length monograph, ISBN **978-1-60198-106-6**; adapt hardware assumptions to modern storage.",
+    "reason": "Survey-level theory. The DuckDB external aggregation read and Database Internals cover the practical block-I/O cost model.",
+    "specialistReport": {
+      "id": "N05",
+      "rank": 9,
+      "outOf": 81
+    },
+    "score": 88,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      1
+    ]
+  },
+  {
+    "id": "practical-tla",
+    "title": "Practical TLA+",
+    "kind": "book",
+    "status": "archived",
+    "score": 88,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      4,
+      2
+    ],
+    "source": "https://link.springer.com/book/10.1007/978-1-4842-3829-5",
+    "reason": "The author states that his free Learn TLA+ supersedes the book. See learn-tla in the short-read catalog.",
+    "summary": "Learn specifications and counterexamples; delegate syntax and model construction.",
+    "details": "Hillel Wayne",
+    "previousScore": 86,
+    "previousRatings": [
+      5,
+      4,
+      5,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "transactional-information-systems",
+    "title": "Transactional Information Systems: Theory, Algorithms, and the Practice of Concurrency Control and Recovery",
+    "kind": "book",
+    "status": "archived",
+    "author": "Gerhard Weikum and Gottfried Vossen",
+    "source": "https://www.sciencedirect.com/book/9781558605084/transactional-information-systems",
+    "summary": "Detailed transaction models, concurrency control, recovery and distributed coordination. Fits engineers designing transaction behavior and its interaction with failures; a deeper alternative or reference alongside N01, with substantial overlap.",
+    "reason": "A fourth transaction text. Overlaps Concurrency Control and Recovery in Database Systems.",
+    "specialistReport": {
+      "id": "N02",
+      "rank": 2,
+      "outOf": 81
+    },
+    "score": 88,
+    "ratings": [
+      5,
+      5,
+      5,
+      3,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "crafting-interpreters",
+    "title": "Crafting Interpreters",
+    "kind": "book",
+    "status": "archived",
+    "author": "Robert Nystrom",
+    "source": "https://github.com/munificent/craftinginterpreters",
+    "summary": "Constructing interpreters and a bytecode VM, including execution state and memory management. Gives concrete machinery for reasoning about embedded function runtimes and host boundaries. It implements Lox, not V8 or JavaScript semantics.",
+    "reason": "Convex-driven and outside the greenfield skill map.",
+    "specialistReport": {
+      "id": "N15",
+      "rank": 22,
+      "outOf": 81
+    },
+    "score": 82,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      4,
+      1
+    ]
+  },
+  {
+    "id": "async-rust",
+    "title": "Async Rust",
+    "kind": "book",
+    "status": "archived",
+    "author": "Maxwell Flitton and Caroline Morton",
+    "source": "https://www.oreilly.com/library/view/async-rust/9781098149086/",
+    "summary": "Futures, pinning, wakeups, async queues, executors and actors. Closely maps to function execution, subscription fan-out and asynchronous work coordination. Runtime examples need normal version checks before use.",
+    "reason": "Language-specific for a Go-centred roadmap.",
+    "specialistReport": {
+      "id": "N08",
+      "rank": 11,
+      "outOf": 81
+    },
+    "score": 81,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "functional-reactive-programming",
+    "title": "Functional Reactive Programming",
+    "kind": "book",
+    "status": "archived",
+    "author": "Stephen Blackheath and Anthony Jones",
+    "source": "https://www.manning.com/books/functional-reactive-programming",
+    "summary": "Streams, cells, dependency propagation and coherent event updates. Useful for understanding reactive evaluation and avoiding inconsistent intermediate observations. Its examples and libraries are not Convex's database protocol.",
+    "reason": "Convex-driven and outside the greenfield skill map.",
+    "specialistReport": {
+      "id": "N09",
+      "rank": 12,
+      "outOf": 81
+    },
+    "score": 81,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "rust-rustaceans",
+    "title": "Rust for Rustaceans: Idiomatic Programming for Experienced Developers",
+    "kind": "book",
+    "status": "archived",
+    "author": "Jon Gjengset",
+    "source": "https://nostarch.com/rust-rustaceans",
+    "summary": "Ownership, type layout, traits, unsafe code, asynchrony, FFI and library design. Fits maintaining a large Rust backend and designing sound boundaries between runtime, database and components; assumes basic Rust proficiency.",
+    "reason": "Language-specific for a Go-centred roadmap.",
+    "specialistReport": {
+      "id": "N07",
+      "rank": 10,
+      "outOf": 81
+    },
+    "score": 81,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "linux-programming-interface",
+    "title": "The Linux Programming Interface",
+    "kind": "book",
+    "status": "archived",
+    "score": 81,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      3,
+      2
+    ],
+    "source": "https://man7.org/tlpi/toc-detailed.html",
+    "reason": "A 1,500-page reference, not a reading. Consult the man pages or the book directly when needed.",
+    "summary": "Reference for syscalls, I/O, signals, threads, IPC and sockets; translate selected examples to Go.",
+    "details": "Michael Kerrisk",
+    "previousScore": 83,
+    "previousRatings": [
+      4,
+      5,
+      4,
+      4,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "similarity-search",
+    "title": "Similarity Search: The Metric Space Approach",
+    "kind": "book",
+    "status": "archived",
+    "author": "Pavel Zezula, Giuseppe Amato, Vlastislav Dohnal and Michal Batko",
+    "source": "https://link.springer.com/book/10.1007/0-387-29151-2",
+    "summary": "Metric indexing, approximate similarity retrieval and distributed search structures. Fits reasoning about nearest-neighbor index tradeoffs. It predates modern HNSW implementations and does not make every vector similarity function a metric.",
+    "reason": "Search-engine specialisation from the Convex-style study; predates modern ANN methods.",
+    "specialistReport": {
+      "id": "N19",
+      "rank": 26,
+      "outOf": 81
+    },
+    "score": 80,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      3,
+      1
+    ]
+  },
+  {
+    "id": "replication-theory",
+    "title": "Replication: Theory and Practice",
+    "kind": "book",
+    "status": "archived",
+    "score": 79,
+    "ratings": [
+      5,
+      5,
+      4,
+      2,
+      2,
+      2
+    ],
+    "source": "https://link.springer.com/book/10.1007/978-3-642-11294-2",
+    "reason": "Overlaps the current distributed programming book.",
+    "summary": "Specialization/reference after current algorithms; overlaps DDIA and current book.",
+    "details": "Charron-Bost, Pedone, Schiper (eds.)",
+    "previousScore": 79,
+    "previousRatings": [
+      5,
+      5,
+      4,
+      2,
+      2,
+      2
+    ]
+  },
+  {
+    "id": "managing-gigabytes",
+    "title": "Managing Gigabytes: Compressing and Indexing Documents and Images, 2nd edition",
+    "kind": "book",
+    "status": "archived",
+    "author": "Ian H. Witten, Alistair Moffat and Timothy C. Bell",
+    "source": "https://shop.elsevier.com/books/managing-gigabytes/witten/978-0-08-051088-0",
+    "summary": "Compression, compact text indexes and practical document-storage organization. A deeper physical-representation complement to N17 for efficient postings and stored content. Not an object-store replication or cloud-operations manual.",
+    "reason": "Search-engine specialisation from the Convex-style study; dated.",
+    "specialistReport": {
+      "id": "N18",
+      "rank": 25,
+      "outOf": 81
+    },
+    "score": 77,
+    "ratings": [
+      4,
+      5,
+      4,
+      3,
+      3,
+      1
+    ]
+  },
+  {
+    "id": "building-a-database-engine",
+    "title": "Building a Database Engine",
+    "kind": "book",
+    "status": "archived",
+    "score": 76,
+    "ratings": [
+      4,
+      4,
+      4,
+      4,
+      3,
+      2
+    ],
+    "source": "https://martinjoo.gumroad.com/l/building-database-engine",
+    "reason": "Only a 42-page sample is documented; overlaps the selected Go engine book.",
+    "summary": "Keep as short storage lab; verify sample completeness.",
+    "details": "Martin Joo (42-page free sample). Build a Go storage engine with pages, a write-ahead log, a buffer pool, and indexes. Exercise — test crash recovery at different write boundaries.",
+    "previousScore": 81,
+    "previousRatings": [
+      4,
+      4,
+      4,
+      5,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "database-in-45-steps",
+    "title": "Code a Database in 45 Steps (Go)",
+    "kind": "book",
+    "status": "archived",
+    "score": 76,
+    "ratings": [
+      4,
+      4,
+      4,
+      4,
+      3,
+      2
+    ],
+    "source": "https://leanpub.com/db_in_45_steps_go",
+    "reason": "Overlapping build book; the catalog keeps one Go storage build.",
+    "summary": "Keep as an alternative Go storage exercise; do not read all overlapping build books.",
+    "details": "Lowram Eepson. LSM/KV mechanisms through test-driven puzzles. Build: incremental durable KV engine.",
+    "previousScore": 79,
+    "previousRatings": [
+      4,
+      4,
+      4,
+      5,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "webassembly",
+    "title": "WebAssembly: The Definitive Guide",
+    "kind": "book",
+    "status": "archived",
+    "author": "Brian Sletten",
+    "source": "https://www.oreilly.com/library/view/webassembly-the-definitive/9781492089834/",
+    "summary": "Wasm modules, linear memory, execution environments and language interoperability. Fits the AMA's proposed runtime and Rust-component direction. Foundation material; it does not supply Convex's determinism, metering or snapshot design.",
+    "reason": "Convex-driven and outside the greenfield skill map.",
+    "specialistReport": {
+      "id": "N14",
+      "rank": 21,
+      "outOf": 81
+    },
+    "score": 73,
+    "ratings": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      3
+    ]
+  },
+  {
+    "id": "build-your-own-redis",
+    "title": "Build Your Own Redis with C/C++",
+    "kind": "book",
+    "status": "archived",
+    "score": 72,
+    "ratings": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      2
+    ],
+    "source": "https://build-your-own.org/redis/",
+    "reason": "Overlapping build book with C/C++ translation cost.",
+    "summary": "Keep as optional event-loop and networking lab; C/C++ translation cost.",
+    "details": "James Smith. Event loops, TCP, hash tables, TTL, sorted sets. Build: miniature Redis server.",
+    "previousScore": 76,
+    "previousRatings": [
+      4,
+      4,
+      4,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "performance-testing-playbook",
+    "title": "The Performance Testing Playbook",
+    "kind": "book",
+    "status": "archived",
+    "score": 72,
+    "ratings": [
+      4,
+      3,
+      4,
+      4,
+      3,
+      3
+    ],
+    "source": "https://canberracreative.gumroad.com/l/cusbgm",
+    "reason": "Self-published k6 tutorial with unverified depth.",
+    "summary": "Keep as short workload experiment; verify depth; provisional.",
+    "details": "Pratap Venkatesan (118 pp). Model workloads and diagnose bottlenecks with k6. Exercise — ramp the request arrival rate against one service and track p99 latency, errors, and database connection-pool wait.",
+    "previousScore": 78,
+    "previousRatings": [
+      4,
+      3,
+      4,
+      5,
+      4,
+      4
+    ]
+  },
+  {
+    "id": "the-little-prover",
+    "title": "The Little Prover",
+    "kind": "book",
+    "status": "archived",
+    "reason": "Unscored and outside the learning scope."
+  },
+  {
+    "id": "the-little-typer",
+    "title": "The Little Typer",
+    "kind": "book",
+    "status": "archived",
+    "reason": "Unscored and outside the learning scope."
   }
 ]

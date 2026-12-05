@@ -28,3 +28,13 @@ Queue order is an editorial decision based on prerequisites, breadth and next-se
 The archive contains seven historical removals and five cuts from this pass. Introductory testing overlap accounts for three. Database Indexing and Production SQLite give way to primary material with broader transfer. The archive records each rationale.
 
 Firecracker MicroVMs returned to Potential because the reader highlighted Firecracker’s use across stateless database compute, serverless functions and general-purpose sandboxes. The comparison with V8 isolates gives the reading a concrete architecture question about where to put the isolation boundary. The book’s depth remains provisional. [Aurora DSQL paper](https://arxiv.org/abs/2607.13276) · [AWS Lambda](https://aws.amazon.com/blogs/aws/run-isolated-sandboxes-with-full-lifecycle-control-aws-lambda-introduces-microvms/) · [Vercel Sandbox](https://vercel.com/docs/sandbox) · [Cloudflare Workers](https://developers.cloudflare.com/workers/reference/security-model/) · [Convex engineering](https://stack.convex.dev/horizontally-scaling-functions)
+
+## December 2026 trim
+
+The reader judged the re-rank too ambitious, and a review agreed. The long queue held 11 mostly graduate-length texts, fifteen unread books scored 92 or higher, and the specialist intake still carried titles justified by one Convex-style study. The long queue now holds six books: Database Internals, Concurrency Control and Recovery, Streaming Systems, Systems Performance, Performance Modeling and Property-Based Testing with PropEr.
+
+Twenty-two books moved to the archive, each with its reason: surplus transaction and model-checking textbooks, Rust-, runtime- and search-specific titles from the specialist intake, overlapping build books and references. Seven candidates moved to Potential for selective chapters. Their scores are unchanged and remain estimates under the earlier framing.
+
+Smaller sources replace them. PostgreSQL 14 Internals and TCP Congestion Control: A Systems Approach are candidates. Architecture of a Database System and Learn TLA+ joined the short queue. Database Design and Implementation, Latency, Performance Analysis and Tuning on Modern CPUs and the Firecracker NSDI paper are in Potential. Ratings for the additions draw on publisher contents and reviews, not a full reading.
+
+Chunk Management and Balancing stays in Potential, re-rated from 78 to 63 after the reader supplied a text sample. The sample reads as a survey; no independent listing of the book was found.

@@ -454,5 +454,29 @@
       4
     ],
     "reason": "Short-read reserve after the greenfield re-rank. Promote when its specific mechanism is the next study."
+  },
+  {
+    "id": "learn-tla",
+    "title": "Learn TLA+",
+    "kind": "doc",
+    "status": "candidate",
+    "author": "Hillel Wayne",
+    "year": 2022,
+    "source": "https://learntla.com/",
+    "summary": "Free guide to PlusCal and TLA+: invariants, action properties, fairness and liveness, with state-machine patterns. The author states it supersedes Practical TLA+. The site is marked work in progress.",
+    "decision": "Choose the invariants and fairness assumptions a model must state.",
+    "ai": "Write the PlusCal and model configuration.",
+    "evidence": "Read a TLC counterexample trace and confirm it corresponds to a possible execution of the real design.",
+    "minutes": "30–45 min per chapter; start with the Core",
+    "reason": "Replaces the archived Practical TLA+.",
+    "score": 88,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      4,
+      2
+    ]
   }
 ]
