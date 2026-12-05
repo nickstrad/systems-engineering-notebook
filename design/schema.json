@@ -1,0 +1,447 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nickstrad.github.io/systems-engineering-notebook/design/schema.json",
+  "title": "Systems design tutorial",
+  "description": "One file design/<slug>.json is one tutorial page. The build validates every file against this schema (pages/scripts/validate-design.mjs), then runs extra checks the schema cannot express: slug equals filename, real calendar date, diagram edges point at real nodes, estimator formulas parse and use only declared ids, tradeoff rows match the options. See design/README.md.",
+  "type": "object",
+  "required": ["slug", "title", "date", "summary", "system", "level", "tags", "blocks"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional editor hint. Use \"./schema.json\"."
+    },
+    "slug": {
+      "$ref": "#/$defs/slug",
+      "description": "URL-safe id. Must equal the filename without .json; the page lives at #/design/<slug>."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Page title, plain text (no inline markup)."
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Publish date, YYYY-MM-DD. Must be a real calendar date. The listing is sorted by this, newest first."
+    },
+    "summary": {
+      "$ref": "#/$defs/text",
+      "description": "One or two sentence teaser shown in the listing."
+    },
+    "system": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The system being designed, for example \"URL shortener\"."
+    },
+    "level": {
+      "type": "string",
+      "enum": ["beginner", "intermediate", "advanced"],
+      "description": "Difficulty of the tutorial."
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/slug" },
+      "description": "One or more kebab-case topic tags, such as caching or storage."
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/block" },
+      "description": "The page body, rendered in order. Each block has a type that picks its renderer."
+    }
+  },
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "kebab-case: lowercase letters and digits separated by single hyphens"
+    },
+    "ident": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "an identifier: letters, digits and underscores, not starting with a digit, so formulas can use it"
+    },
+    "nodeId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+      "description": "an id: starts with a letter, then letters, digits, hyphens or underscores"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Text with a tiny inline syntax: `code`, **strong**, *em*, [label](https://url). Anything else is plain text."
+    },
+    "httpsUrl": {
+      "type": "string",
+      "pattern": "^https://\\S+$",
+      "description": "an https:// URL with no spaces"
+    },
+    "rich": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Rich body: a list of paragraph strings (Text) and list objects, rendered in order.",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/text" },
+          { "$ref": "#/$defs/richList" }
+        ]
+      }
+    },
+    "richList": {
+      "type": "object",
+      "required": ["list"],
+      "additionalProperties": false,
+      "description": "A bulleted list, or a numbered one with ordered true.",
+      "properties": {
+        "list": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/text" },
+          "description": "The list items."
+        },
+        "ordered": {
+          "type": "boolean",
+          "description": "true for a numbered list. Default is bulleted."
+        }
+      }
+    },
+    "block": {
+      "description": "One page block. The type field chooses the shape; a widget block is further chosen by its kind field.",
+      "oneOf": [
+        { "$ref": "#/$defs/overviewBlock" },
+        { "$ref": "#/$defs/sectionBlock" },
+        { "$ref": "#/$defs/codeBlock" },
+        { "$ref": "#/$defs/diagramBlock" },
+        { "$ref": "#/$defs/glossaryBlock" },
+        { "$ref": "#/$defs/estimatorWidgetBlock" },
+        { "$ref": "#/$defs/stepperWidgetBlock" },
+        { "$ref": "#/$defs/calloutBlock" },
+        { "$ref": "#/$defs/tradeoffsBlock" },
+        { "$ref": "#/$defs/referencesBlock" }
+      ]
+    },
+    "overviewBlock": {
+      "type": "object",
+      "required": ["type", "lede", "prompt", "learn"],
+      "additionalProperties": false,
+      "description": "Opening block: a lede, the design prompt and what the reader will learn. Normally the first block.",
+      "properties": {
+        "type": { "const": "overview" },
+        "lede": { "$ref": "#/$defs/text", "description": "One engaging opening sentence or two." },
+        "prompt": { "$ref": "#/$defs/text", "description": "The scenario or design prompt, as an interviewer might pose it." },
+        "learn": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/text" },
+          "description": "What the reader will be able to do afterwards, one short item each."
+        }
+      }
+    },
+    "sectionBlock": {
+      "type": "object",
+      "required": ["type", "heading", "body"],
+      "additionalProperties": false,
+      "description": "A writing section: heading plus paragraphs and lists.",
+      "properties": {
+        "type": { "const": "section" },
+        "heading": { "type": "string", "minLength": 1, "description": "Section heading, plain text." },
+        "body": { "$ref": "#/$defs/rich" }
+      }
+    },
+    "codeBlock": {
+      "type": "object",
+      "required": ["type", "language", "code"],
+      "additionalProperties": false,
+      "description": "A code or config sample shown in a monospace block. Not parsed or highlighted for correctness.",
+      "properties": {
+        "type": { "const": "code" },
+        "language": { "type": "string", "minLength": 1, "description": "Label such as http, sql, json, python." },
+        "code": { "type": "string", "minLength": 1, "description": "The code, verbatim. Use \\n for line breaks." },
+        "caption": { "$ref": "#/$defs/text", "description": "Optional caption under the block." }
+      }
+    },
+    "diagramBlock": {
+      "type": "object",
+      "required": ["type", "title", "level", "nodes", "edges"],
+      "additionalProperties": false,
+      "description": "A C4-style architecture diagram drawn from data. Nodes sit on a grid (col 0-5, row 0-5); edges are labelled arrows between node ids.",
+      "properties": {
+        "type": { "const": "diagram" },
+        "title": { "type": "string", "minLength": 1, "description": "Diagram title, plain text." },
+        "level": {
+          "type": "string",
+          "enum": ["context", "container", "component"],
+          "description": "C4 level: context (system and its users), container (deployable parts), component (inside one container)."
+        },
+        "caption": { "$ref": "#/$defs/text", "description": "Optional caption under the diagram." },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/diagramNode" },
+          "description": "Boxes in the diagram. Each needs a unique id and its own col/row cell."
+        },
+        "edges": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/diagramEdge" },
+          "description": "Labelled arrows from one node id to another. May be empty."
+        },
+        "boundaries": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/diagramBoundary" },
+          "description": "Optional dashed boxes grouping nodes, such as a system boundary."
+        }
+      }
+    },
+    "diagramNode": {
+      "type": "object",
+      "required": ["id", "label", "kind", "col", "row"],
+      "additionalProperties": false,
+      "description": "One box in the diagram.",
+      "properties": {
+        "id": { "$ref": "#/$defs/nodeId", "description": "Unique within this diagram; edges and boundaries refer to it." },
+        "label": { "type": "string", "minLength": 1, "description": "Name shown on the box." },
+        "kind": {
+          "type": "string",
+          "enum": ["person", "system", "external", "container", "database", "queue", "component"],
+          "description": "Picks the C4 shape and colour: person, system or container (internal), external (grey), database (cylinder), queue, component."
+        },
+        "tech": { "type": "string", "minLength": 1, "description": "Technology shown in brackets, such as Redis or HTTPS." },
+        "description": { "type": "string", "minLength": 1, "description": "Very short description under the label. Plain text." },
+        "col": { "type": "integer", "minimum": 0, "maximum": 5, "description": "Grid column, 0 (left) to 5." },
+        "row": { "type": "integer", "minimum": 0, "maximum": 5, "description": "Grid row, 0 (top) to 5." }
+      }
+    },
+    "diagramEdge": {
+      "type": "object",
+      "required": ["from", "to", "label"],
+      "additionalProperties": false,
+      "description": "A labelled arrow between two nodes.",
+      "properties": {
+        "from": { "$ref": "#/$defs/nodeId", "description": "Id of the node the arrow starts at." },
+        "to": { "$ref": "#/$defs/nodeId", "description": "Id of the node the arrow points to." },
+        "label": { "type": "string", "minLength": 1, "description": "What flows, as a verb phrase such as \"Reads link\"." },
+        "tech": { "type": "string", "minLength": 1, "description": "Protocol or technology, such as HTTPS or gRPC." }
+      }
+    },
+    "diagramBoundary": {
+      "type": "object",
+      "required": ["label", "nodes"],
+      "additionalProperties": false,
+      "description": "A dashed box around a group of nodes.",
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "description": "Boundary name, such as \"URL shortener\"." },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/nodeId" },
+          "description": "Ids of the nodes inside the boundary."
+        }
+      }
+    },
+    "glossaryBlock": {
+      "type": "object",
+      "required": ["type", "terms"],
+      "additionalProperties": false,
+      "description": "Technology list or glossary: terms with plain-language definitions.",
+      "properties": {
+        "type": { "const": "glossary" },
+        "heading": { "type": "string", "minLength": 1, "description": "Optional heading, plain text." },
+        "terms": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/glossaryTerm" },
+          "description": "The entries, shown in order."
+        }
+      }
+    },
+    "glossaryTerm": {
+      "type": "object",
+      "required": ["term", "definition"],
+      "additionalProperties": false,
+      "description": "One glossary entry.",
+      "properties": {
+        "term": { "type": "string", "minLength": 1, "description": "The term or technology name." },
+        "definition": { "$ref": "#/$defs/text", "description": "Plain-language definition." },
+        "why": { "$ref": "#/$defs/text", "description": "Optional: why it matters in this design." }
+      }
+    },
+    "estimatorWidgetBlock": {
+      "type": "object",
+      "required": ["type", "kind", "title", "inputs", "outputs"],
+      "additionalProperties": false,
+      "description": "Capacity estimator: sliders (inputs) feed formulas (outputs) that recompute live. Formulas may use input ids and the ids of earlier outputs.",
+      "properties": {
+        "type": { "const": "widget" },
+        "kind": { "const": "estimator" },
+        "title": { "type": "string", "minLength": 1, "description": "Widget title, plain text." },
+        "intro": { "$ref": "#/$defs/text", "description": "Optional sentence or two on how to use it." },
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/estimatorInput" },
+          "description": "The sliders."
+        },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/estimatorOutput" },
+          "description": "The computed numbers, in order. A formula may use only inputs and outputs listed before it."
+        }
+      }
+    },
+    "estimatorInput": {
+      "type": "object",
+      "required": ["id", "label", "min", "max", "step", "default"],
+      "additionalProperties": false,
+      "description": "One slider.",
+      "properties": {
+        "id": { "$ref": "#/$defs/ident", "description": "Name used in formulas. Unique across inputs and outputs." },
+        "label": { "type": "string", "minLength": 1, "description": "Slider label." },
+        "min": { "type": "number", "description": "Lowest value. Must be below max." },
+        "max": { "type": "number", "description": "Highest value." },
+        "step": { "type": "number", "description": "Slider step, greater than 0 (checked by the validator)." },
+        "default": { "type": "number", "description": "Starting value, between min and max." },
+        "unit": { "type": "string", "minLength": 1, "description": "Optional unit shown next to the value, such as req/day." },
+        "scale": {
+          "type": "string",
+          "enum": ["linear", "log"],
+          "description": "linear (default) or log for values spanning many orders of magnitude. log needs min above 0."
+        }
+      }
+    },
+    "estimatorOutput": {
+      "type": "object",
+      "required": ["id", "label", "formula"],
+      "additionalProperties": false,
+      "description": "One computed number.",
+      "properties": {
+        "id": { "$ref": "#/$defs/ident", "description": "Name later formulas can use. Unique across inputs and outputs." },
+        "label": { "type": "string", "minLength": 1, "description": "Row label." },
+        "formula": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Arithmetic: numbers (1e6), ids, + - * / ^, parentheses, unary minus, and min max ceil floor round sqrt log2 log10."
+        },
+        "unit": { "type": "string", "minLength": 1, "description": "Optional unit text shown after the value." },
+        "format": {
+          "type": "string",
+          "enum": ["number", "bytes", "rate", "percent"],
+          "description": "number = compact (1.2K, 3.4M, 5.6B); bytes = B/KB/MB/GB/TB/PB (decimal); rate = number plus /s; percent = value x 100 with %."
+        },
+        "note": { "$ref": "#/$defs/text", "description": "Optional one-line explanation of the number." }
+      }
+    },
+    "stepperWidgetBlock": {
+      "type": "object",
+      "required": ["type", "kind", "title", "steps"],
+      "additionalProperties": false,
+      "description": "Step-through of a request or data flow: the reader moves forward and back through the steps.",
+      "properties": {
+        "type": { "const": "widget" },
+        "kind": { "const": "stepper" },
+        "title": { "type": "string", "minLength": 1, "description": "Widget title, plain text." },
+        "intro": { "$ref": "#/$defs/text", "description": "Optional sentence or two on what the reader will see." },
+        "steps": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/step" },
+          "description": "The steps, in order. At least two."
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["title", "body"],
+      "additionalProperties": false,
+      "description": "One step of a stepper.",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "description": "Short step title, plain text." },
+        "actor": { "type": "string", "minLength": 1, "description": "Optional who acts in this step, such as Client or Cache." },
+        "body": { "$ref": "#/$defs/text", "description": "What happens in this step." }
+      }
+    },
+    "calloutBlock": {
+      "type": "object",
+      "required": ["type", "tone", "body"],
+      "additionalProperties": false,
+      "description": "A highlighted aside: an insight, a pitfall to avoid, or an interview tip.",
+      "properties": {
+        "type": { "const": "callout" },
+        "tone": {
+          "type": "string",
+          "enum": ["insight", "pitfall", "interview"],
+          "description": "Styles the callout: insight (key idea), pitfall (common mistake), interview (what to say in an interview)."
+        },
+        "title": { "type": "string", "minLength": 1, "description": "Optional short title, plain text." },
+        "body": { "$ref": "#/$defs/text" }
+      }
+    },
+    "tradeoffsBlock": {
+      "type": "object",
+      "required": ["type", "options", "dimensions"],
+      "additionalProperties": false,
+      "description": "A comparison table: options as columns, dimensions as rows. Each dimension gives one value per option in the same order.",
+      "properties": {
+        "type": { "const": "tradeoffs" },
+        "heading": { "type": "string", "minLength": 1, "description": "Optional heading, plain text." },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "The alternatives being compared (at least two), such as \"Counter\" and \"Hash\"."
+        },
+        "dimensions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/tradeoffDimension" },
+          "description": "The rows: what the options are compared on."
+        },
+        "verdict": { "$ref": "#/$defs/text", "description": "Optional conclusion: which option wins here and why." }
+      }
+    },
+    "tradeoffDimension": {
+      "type": "object",
+      "required": ["name", "values"],
+      "additionalProperties": false,
+      "description": "One row of the comparison.",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "What is compared, such as Collisions." },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/text" },
+          "description": "One entry per option, in the same order as options."
+        }
+      }
+    },
+    "referencesBlock": {
+      "type": "object",
+      "required": ["type", "items"],
+      "additionalProperties": false,
+      "description": "Further reading.",
+      "properties": {
+        "type": { "const": "references" },
+        "heading": { "type": "string", "minLength": 1, "description": "Optional heading, plain text." },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/reference" },
+          "description": "The references."
+        }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "required": ["title", "url", "note"],
+      "additionalProperties": false,
+      "description": "One further-reading link.",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "description": "Title of the source, plain text." },
+        "url": { "$ref": "#/$defs/httpsUrl", "description": "Canonical https link to the source." },
+        "note": { "$ref": "#/$defs/text", "description": "What the reader should take from it." }
+      }
+    }
+  }
+}

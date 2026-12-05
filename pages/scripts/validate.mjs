@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { validateDesign } from './validate-design.mjs';
 
 const read = async (name) =>
   JSON.parse(
@@ -56,8 +57,11 @@ for (const name of ['long', 'short']) {
     seen.add(id);
   }
 }
+const design = await validateDesign();
+errors.push(...design.errors);
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
 console.log(`Validated ${ids.size} reading entries and both queues.`);
+console.log(`Validated ${design.count} design tutorials.`);
