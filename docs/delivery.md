@@ -19,6 +19,7 @@ Steps 1 and 2 have review drafts. Step 3 has connected fake-data walkthroughs an
 | Web | Vite, React, TypeScript, Tailwind CSS and shadcn/ui. Choose the tRPC server adapter and server runtime in step 6. |
 | AI | Vercel AI SDK for conversational Q&A and streaming. The model/provider choice is open. |
 | Hosting | Deploy the Vite app and server-side application entry points on Vercel. |
+| Authentication | Better Auth with email and password for one owner account. No public sign-up. Decide how to provision the owner during implementation. |
 | Object storage | Private Cloudflare R2 for uploaded sources and raw evidence. |
 | Database | Neon Postgres in production, with explicit SQL queries and migrations. No ORM. |
 | Local services | Run PostgreSQL and SeaweedFS in Docker when wiring up the application. Add other local services as supported flows need them. |

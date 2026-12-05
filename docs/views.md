@@ -6,7 +6,7 @@ The prototype can use `/workspace` for conversations, `/items` for Engineering I
 
 | Surface | View or interaction | What the learner sees and does | Flows |
 | --- | --- | --- | --- |
-| Access | Sign-in and access recovery | Sign in, resume after expiration, see denied access or sign out. | F13 |
+| Access | Sign-in and access recovery | Enter the owner email and password, resume after expiration, see denied access or sign out. | F13 |
 | Workspace | Conversation index and new-thread start | Start blank or from a source. Search and resume prior threads, including threads without items. | F01, F11 |
 | Workspace | Conversation detail | Ask questions and read answers, follow citations, retry a failed turn, and save a takeaway in the thread. Optional inline exercises reveal hints and reasoning on request. Create an item when deeper work is useful. | F01, F02, F03, F04 |
 | Shared | Add source or choose existing source | Upload or link a source, preview it, see import/extraction progress, retry or enter text manually. | F01, F02, F12 |
