@@ -1,0 +1,974 @@
+{
+  "$schema": "./schema.json",
+  "slug": "object-storage-event-ledger",
+  "title": "Designing an object-storage-first event ledger",
+  "date": "2026-12-05",
+  "summary": "A durable ordered event API built around immutable object segments, conditional publication, disposable compute and a testable correctness contract. Derive its architecture from napkin math and verify its assumptions with property tests, simulation and real-system harnesses.",
+  "system": "Object-storage-first event ledger",
+  "level": "advanced",
+  "tags": [
+    "object-storage",
+    "distributed-systems",
+    "event-log",
+    "napkin-math",
+    "testing",
+    "durability"
+  ],
+  "blocks": [
+    {
+      "type": "overview",
+      "lede": "Design a durable event ledger whose compute can disappear without losing acknowledged events. Instead of building another replicated broker, use object storage as the durable log and a conditional object update as its commit point.",
+      "prompt": "Build a multi-tenant HTTP event ledger for application audit trails and replayable business events. Offer ordered, idempotent batch append and snapshot replay, with disposable Go compute and local SSD acceleration.",
+      "learn": [
+        "Derive batching, caching and partitioning from latency and bandwidth rather than technology fashion.",
+        "Separate a durable publication protocol from replaceable query acceleration.",
+        "Specify safety and conditional liveness, then design independent oracles and reproducible fault tests."
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "1. North star and scope",
+      "body": [
+        "Borrow mechanisms, not complete products. [turbopuffer architecture](https://turbopuffer.com/docs/architecture) separates durable object storage from cacheable compute and batches writes; [Redpanda tiered storage](https://docs.redpanda.com/streaming/current/manage/tiered-storage/) demonstrates immutable log segments and remote replay, though its normal broker path is not this protocol. [TigerBeetle protocol-aware DST](https://tigerbeetle.com/blog/2026-08-20-protocol-aware-dst/) motivates testing internal invariants alongside external histories. [Convex queries](https://docs.convex.dev/functions/query-functions) motivate snapshot-consistent reads and reactive delivery; [Cloudflare Durable Objects](https://developers.cloudflare.com/workers/platform/storage-options/) motivate routing by logical identity. None of these sources claims to implement the design below.",
+        "Product wedge: a managed durable audit/event replay API for developers who want recoverable history but do not need Kafka compatibility, sub-10-ms synchronous writes, exactly-once external side effects, or a general database. One stream is one independently ordered partition. No cross-stream transactions, consumer groups, arbitrary SQL, global ordering, multi-region failover, retention deletion or compaction in v1.",
+        "POC workload: 8 active streams, 1,000 events/s aggregate, 1 KiB encoded average event, 500 ms batch timer, maximum 1 MiB encoded batch, 64 registered producer IDs per stream. One outstanding logical append per producer; multiple producers may be grouped. Hard cap 4,096 committed segments per stream for initial correctness runs (rotate to a new stream explicitly); separate higher-cap performance runs only after measuring cold recovery. Target is a few days of work for protocol and basic API, followed by deliberate testing; no claim of implementation or SLA.",
+        "Book-to-design transfer (completion status from the notebook): Object Storage as Infrastructure → remote durability and ephemeral compute; I Heart Logs → authoritative log and rebuildable projections; Designing Data-Intensive Applications, first edition → ordering and idempotence; Concurrency in Go → cancellation and bounded pipelines; Effective Software Testing and Explore It! → independent models and fault cases; Release It! → overload and soak tests; The C4 Model book → communicate boundaries. These are design applications, not quotations from the books."
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "2. Napkin math before architecture",
+      "body": [
+        "Start with the photographed turbopuffer slide: sequential SSD read 8 KiB about 1 µs and 8 GiB/s; random SSD read 8 KiB about 100 µs; context switch about 10 µs; SSD write without fsync about 2 µs, with fsync about 300 µs; TCP echo 32 KiB about 50 µs; decompression about 1 GiB/s, compression about 500 MiB/s; blob GET and PUT about 50 ms, single-connection GET 500 MiB/s and PUT 100 MiB/s. These are rough reference values, not measurements on the target machine. Do not equate first-byte latency, per-operation latency and sustained throughput.",
+        "The [current napkin-math table](https://github.com/sirupsen/napkin-math/blob/master/README.md) differs: single-connection blob GET 80 ms and 100 MiB/s, PUT 200 ms and 100 MiB/s; the March 2026 remeasurement specifically revises the earlier 500 MiB/s GET throughput. Use slide and current cases; measure the actual provider, region, connection pool and object sizes before selecting defaults.",
+        {
+          "list": [
+            "50 ms / 1 µs = 50,000:1 remote-to-sequential-SSD small-read latency ratio. Against 100 µs random SSD it is 500:1. Cache immutable bytes and avoid remote pointer chasing.",
+            "50 ms / 300 µs ≈ 167:1 remote PUT versus local fsync. Local fsync cannot satisfy the object-only durable contract; it is a comparison, not a substitute.",
+            "1 MiB at 500 MiB/s takes 2 ms of transfer; at 100 MiB/s it takes 10 ms. One remote round trip dominates a small object. Coalesce writes and parallelize independent streams, not causally dependent commits.",
+            "At 1,000 events/s × 1,024 bytes = 1,024,000 B/s or about 88.5 GB/day if sustained. Eight balanced streams × 2 nonempty batches/s ≈ 16 commits/s and 32 PUT/s (2.76 million/day), before retries and metadata reads. This is a request-count warning even though raw bandwidth is modest.",
+            "With 2 serial PUTs, slide baseline is roughly 100 ms plus payload transfer; current baseline roughly 400 ms plus transfer. If a cached head is stale or absent, add one GET (50 or 80 ms), plus conflict/queue time. A 500 ms batch timer adds up to 500 ms before service. Current serial service is near the 500 ms flush interval; one hot partition can saturate while others are idle.",
+            "Warm snapshot replay of 1 MiB is about 0.12 ms at 8 GiB/s sequential SSD bandwidth, excluding IO latency, validation and copying. A fresh snapshot still needs remote head GET; local bytes cannot eliminate the freshness round trip. A cold chain of 4,096 dependent GETs at 80 ms could take about 328 s just in request latency: deliberately expose this cliff."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "widget",
+      "kind": "estimator",
+      "title": "Batching, request amplification and partition capacity",
+      "intro": "Change workload, batch timer and remote latencies. Defaults use the photographed slide; change PUT to 200 and GET to 80 for the revised table. This balanced, continuously busy approximation ignores burstiness, head contention, encoding, retries and queueing.",
+      "inputs": [
+        {
+          "id": "events",
+          "label": "Total events/s",
+          "min": 100,
+          "max": 10000,
+          "step": 100,
+          "default": 1000,
+          "unit": "/s"
+        },
+        {
+          "id": "streams",
+          "label": "Active streams",
+          "min": 1,
+          "max": 64,
+          "step": 1,
+          "default": 8,
+          "unit": "streams"
+        },
+        {
+          "id": "size",
+          "label": "Encoded event bytes",
+          "min": 256,
+          "max": 4096,
+          "step": 256,
+          "default": 1024,
+          "unit": "B"
+        },
+        {
+          "id": "window",
+          "label": "Batch timer",
+          "min": 100,
+          "max": 2000,
+          "step": 100,
+          "default": 500,
+          "unit": "ms"
+        },
+        {
+          "id": "put",
+          "label": "Remote PUT base",
+          "min": 20,
+          "max": 300,
+          "step": 10,
+          "default": 50,
+          "unit": "ms"
+        },
+        {
+          "id": "get",
+          "label": "Remote GET base",
+          "min": 20,
+          "max": 200,
+          "step": 10,
+          "default": 50,
+          "unit": "ms"
+        },
+        {
+          "id": "bw",
+          "label": "PUT throughput",
+          "min": 20,
+          "max": 500,
+          "step": 10,
+          "default": 100,
+          "unit": "MiB/s"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "raw",
+          "label": "Raw ingestion",
+          "formula": "events * size",
+          "format": "bytes",
+          "note": "Bytes each second.",
+          "unit": "/s"
+        },
+        {
+          "id": "daily",
+          "label": "Raw daily storage",
+          "formula": "raw * 86400",
+          "format": "bytes",
+          "note": "Before headers and orphan candidates."
+        },
+        {
+          "id": "per_stream",
+          "label": "Events per stream",
+          "formula": "events / streams",
+          "format": "rate",
+          "note": "Assumes uniform distribution."
+        },
+        {
+          "id": "batch",
+          "label": "Approximate events per batch",
+          "formula": "max(1, min(floor(1048576 / size), per_stream * window / 1000))",
+          "format": "number",
+          "note": "Timer or 1 MiB cap; fractional value is an average."
+        },
+        {
+          "id": "commits",
+          "label": "Required successful commits",
+          "formula": "events / batch",
+          "format": "rate",
+          "note": "Approximate; sparse arrivals and skew change it."
+        },
+        {
+          "id": "puts_day",
+          "label": "PUTs per day",
+          "formula": "commits * 2 * 86400",
+          "format": "number",
+          "note": "Segment and head, excludes retries and initialization."
+        },
+        {
+          "id": "commit_ms",
+          "label": "Serial commit service time",
+          "formula": "2 * put + batch * size / (bw * 1048576) * 1000",
+          "format": "number",
+          "note": "Cached correct head; ignores small bounded head body and CPU.",
+          "unit": "ms"
+        },
+        {
+          "id": "refresh_ms",
+          "label": "Cold or stale head path",
+          "formula": "commit_ms + get",
+          "format": "number",
+          "note": "One additional head GET, not conflict retries.",
+          "unit": "ms"
+        },
+        {
+          "id": "util",
+          "label": "Approximate per-stream utilization",
+          "formula": "commits / streams * commit_ms / 1000",
+          "format": "percent",
+          "note": "At or above 100% the assumed arrival rate cannot be sustained."
+        },
+        {
+          "id": "max_events",
+          "label": "Aggregate service ceiling",
+          "formula": "streams * batch * 1000 / commit_ms",
+          "format": "rate",
+          "note": "Idealized ceiling at displayed batch size; not a throughput promise."
+        }
+      ]
+    },
+    {
+      "type": "widget",
+      "kind": "estimator",
+      "title": "Fresh versus pinned-snapshot read",
+      "intro": "Compare the two sources for GET bandwidth (slide 500 MiB/s; current table 100 MiB/s). A pinned token never claims to reflect newer writes.",
+      "inputs": [
+        {
+          "id": "get",
+          "label": "GET base latency",
+          "min": 20,
+          "max": 200,
+          "step": 10,
+          "default": 50,
+          "unit": "ms"
+        },
+        {
+          "id": "remote_bw",
+          "label": "Remote GET bandwidth",
+          "min": 20,
+          "max": 500,
+          "step": 10,
+          "default": 500,
+          "unit": "MiB/s"
+        },
+        {
+          "id": "read_kib",
+          "label": "Segment size",
+          "min": 8,
+          "max": 1024,
+          "step": 8,
+          "default": 1024,
+          "unit": "KiB"
+        },
+        {
+          "id": "cache",
+          "label": "Segment cache hits",
+          "min": 0,
+          "max": 100,
+          "step": 5,
+          "default": 95,
+          "unit": "%"
+        },
+        {
+          "id": "chain",
+          "label": "Dependent cold chain depth",
+          "min": 1,
+          "max": 4096,
+          "step": 1,
+          "default": 32,
+          "unit": "segments"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "remote",
+          "label": "Cold segment read",
+          "formula": "get + read_kib / 1024 / remote_bw * 1000",
+          "format": "number",
+          "note": "One GET plus transfer.",
+          "unit": "ms"
+        },
+        {
+          "id": "local",
+          "label": "Warm sequential SSD transfer",
+          "formula": "read_kib / 1024 / 8192 * 1000 + 0.001",
+          "format": "number",
+          "note": "Ideal sequential reference, not actual API latency.",
+          "unit": "ms"
+        },
+        {
+          "id": "pinned",
+          "label": "Mean pinned read model",
+          "formula": "cache / 100 * local + (1 - cache / 100) * remote",
+          "format": "number",
+          "note": "Single segment, no head lookup; not a tail percentile.",
+          "unit": "ms"
+        },
+        {
+          "id": "fresh",
+          "label": "Mean fresh read model",
+          "formula": "get + pinned",
+          "format": "number",
+          "note": "Always adds authoritative head lookup.",
+          "unit": "ms"
+        },
+        {
+          "id": "cold_chain",
+          "label": "Serial chain walk floor",
+          "formula": "chain * get / 1000",
+          "format": "number",
+          "note": "Request latency only; motivates a derived offset index.",
+          "unit": "s"
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "insight",
+      "title": "The first principles choose the product",
+      "body": "Two slow durable round trips per batch buy simpler recovery and inexpensive replaceable compute. They rule out a low-latency transactional API for v1. Compare the calculated envelope against measured histograms; a large unexplained gap is either an optimization opportunity or a wrong model."
+    },
+    {
+      "type": "section",
+      "heading": "3. Contract before implementation",
+      "body": [
+        "Each authenticated tenant owns named streams. A stream is created once with an empty head via conditional create; producer IDs are registered at creation, limited to 64, and never reused. Auth binds a tenant to server-derived object prefixes; clients cannot pass arbitrary object keys. A producer is an application instance with a durable monotonic batch sequence starting at 1. Retries use exactly the same sequence and canonical payload. Producers do not submit the next batch until the previous one has a terminal receipt.",
+        "An append returns a contiguous inclusive offset range after publication; offsets start at 1. Repeat of latest accepted sequence and same payload digest returns the same receipt. Same sequence with different digest is 409; older sequence is 409 already advanced (never re-applied); gap is 409 expected sequence. The contract is exactly-once logical append for compliant producer IDs and sequences, not exactly-once delivery or side effects. A 503 or transport timeout is ambiguous, so retry the same sequence; 429 is backpressure, with retry advice.",
+        "Fresh snapshot uses a strongly consistent head GET as its linearization point. Pinned replay uses a signed tenant/stream-bound token containing head generation, tip key, last offset and cursor expiry. Replay returns ascending contiguous offsets within that immutable prefix, never an unpublished candidate. A cold historical offset index may return 503 index warming until ready; never fabricate an empty successful page. Tail is optional bounded polling of fresh snapshots in v1, not a push notification guarantee. Clients maintain their own consumer checkpoints."
+      ]
+    },
+    {
+      "type": "code",
+      "language": "http",
+      "code": "PUT /v1/streams/orders\nAuthorization: Bearer <tenant-token>\nContent-Type: application/json\n\n{\"producer_ids\":[\"checkout-01\",\"billing-01\"]}\n\nPOST /v1/streams/orders/append\nAuthorization: Bearer <tenant-token>\nContent-Type: application/json\n\n{\"producer_id\":\"checkout-01\",\"sequence\":1,\n \"events\":[{\"type\":\"order.created\",\"order\":\"o1\"},\n           {\"type\":\"order.paid\",\"order\":\"o1\"}]}\n\n200 OK\n{\"first_offset\":1,\"last_offset\":2,\"sequence\":1}\n\nGET /v1/streams/orders/snapshot\n200 OK\n{\"snapshot\":\"<signed-token>\",\"last_offset\":2}\n\nGET /v1/streams/orders/events?snapshot=<token>&from=1&limit=100\n200 OK\n{\"events\":[{\"offset\":1,\"type\":\"order.created\",\"order\":\"o1\"},\n           {\"offset\":2,\"type\":\"order.paid\",\"order\":\"o1\"}],\n \"next_offset\":3,\"done\":true}",
+      "caption": "Illustrative API. Body capped at 1 MiB and 1,000 events per request; stream and tenant quotas, deadlines, stable error codes and cursor binding are part of the implementation."
+    },
+    {
+      "type": "diagram",
+      "title": "C4 L1 — System context",
+      "level": "context",
+      "caption": "Users integrate through a narrow HTTP contract; object storage is an external correctness dependency.",
+      "nodes": [
+        {
+          "id": "producer",
+          "label": "Event producer",
+          "kind": "person",
+          "col": 0,
+          "row": 0,
+          "description": "App writes batches"
+        },
+        {
+          "id": "consumer",
+          "label": "Replay consumer",
+          "kind": "person",
+          "col": 0,
+          "row": 2,
+          "description": "Audits or rebuilds state"
+        },
+        {
+          "id": "ledger",
+          "label": "Event ledger",
+          "kind": "system",
+          "col": 2,
+          "row": 1,
+          "tech": "HTTPS API",
+          "description": "Orders and replays events"
+        },
+        {
+          "id": "s3",
+          "label": "Object storage",
+          "kind": "external",
+          "col": 4,
+          "row": 1,
+          "tech": "S3",
+          "description": "Durable commit state"
+        },
+        {
+          "id": "operator",
+          "label": "Operator",
+          "kind": "person",
+          "col": 2,
+          "row": 3,
+          "description": "Measures and tests health"
+        }
+      ],
+      "edges": [
+        {
+          "from": "producer",
+          "to": "ledger",
+          "label": "Appends batches",
+          "tech": "HTTPS"
+        },
+        {
+          "from": "consumer",
+          "to": "ledger",
+          "label": "Reads snapshots",
+          "tech": "HTTPS"
+        },
+        {
+          "from": "ledger",
+          "to": "s3",
+          "label": "Publishes segments and heads",
+          "tech": "S3 API"
+        },
+        {
+          "from": "operator",
+          "to": "ledger",
+          "label": "Observes and configures"
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "title": "C4 L2 — Deployable containers",
+      "level": "container",
+      "caption": "Two or more identical Go replicas. Routing affinity is an optimization, not ownership. SQLite and files live inside each replica; no shared local volume is required.",
+      "nodes": [
+        {
+          "id": "client",
+          "label": "API clients",
+          "kind": "person",
+          "col": 0,
+          "row": 0
+        },
+        {
+          "id": "lb",
+          "label": "Ingress",
+          "kind": "container",
+          "col": 2,
+          "row": 0,
+          "tech": "HTTP proxy",
+          "description": "Routes by stream affinity"
+        },
+        {
+          "id": "api1",
+          "label": "Ledger replica A",
+          "kind": "container",
+          "col": 1,
+          "row": 2,
+          "tech": "Go",
+          "description": "Append and replay"
+        },
+        {
+          "id": "api2",
+          "label": "Ledger replica B",
+          "kind": "container",
+          "col": 3,
+          "row": 2,
+          "tech": "Go",
+          "description": "Same code, independent cache"
+        },
+        {
+          "id": "s3",
+          "label": "Durable bucket",
+          "kind": "external",
+          "col": 2,
+          "row": 4,
+          "tech": "S3",
+          "description": "Heads and immutable segments"
+        },
+        {
+          "id": "otel",
+          "label": "Telemetry collector",
+          "kind": "external",
+          "col": 5,
+          "row": 2,
+          "tech": "OpenTelemetry",
+          "description": "Metrics and traces"
+        }
+      ],
+      "edges": [
+        {
+          "from": "client",
+          "to": "lb",
+          "label": "Sends API requests",
+          "tech": "HTTPS"
+        },
+        {
+          "from": "lb",
+          "to": "api1",
+          "label": "Routes requests"
+        },
+        {
+          "from": "lb",
+          "to": "api2",
+          "label": "Routes / retries"
+        },
+        {
+          "from": "api1",
+          "to": "s3",
+          "label": "GET / conditional PUT"
+        },
+        {
+          "from": "api2",
+          "to": "s3",
+          "label": "GET / conditional PUT"
+        },
+        {
+          "from": "api1",
+          "to": "otel",
+          "label": "Exports telemetry"
+        },
+        {
+          "from": "api2",
+          "to": "otel",
+          "label": "Exports telemetry"
+        }
+      ],
+      "boundaries": [
+        {
+          "label": "Event ledger",
+          "nodes": [
+            "lb",
+            "api1",
+            "api2"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "diagram",
+      "title": "C4 L3 — Ledger replica components",
+      "level": "component",
+      "caption": "Only publication changes authority. Cache, offset index and admission queues are local and disposable.",
+      "nodes": [
+        {
+          "id": "http",
+          "label": "HTTP / auth",
+          "kind": "component",
+          "col": 2,
+          "row": 0,
+          "tech": "Go"
+        },
+        {
+          "id": "batch",
+          "label": "Admission + batcher",
+          "kind": "component",
+          "col": 0,
+          "row": 1,
+          "tech": "Go",
+          "description": "Bounded stream queues"
+        },
+        {
+          "id": "read",
+          "label": "Snapshot replay",
+          "kind": "component",
+          "col": 4,
+          "row": 1,
+          "tech": "Go",
+          "description": "Verifies token and reads prefix"
+        },
+        {
+          "id": "commit",
+          "label": "Commit engine",
+          "kind": "component",
+          "col": 0,
+          "row": 3,
+          "tech": "Go",
+          "description": "Validates sequence, CAS, retries"
+        },
+        {
+          "id": "store",
+          "label": "Object adapter",
+          "kind": "component",
+          "col": 2,
+          "row": 3,
+          "tech": "AWS SDK",
+          "description": "Conditional IO"
+        },
+        {
+          "id": "cache",
+          "label": "Local read cache",
+          "kind": "database",
+          "col": 4,
+          "row": 3,
+          "tech": "SQLite + SSD",
+          "description": "Offsets and immutable bytes"
+        },
+        {
+          "id": "s3",
+          "label": "Durable bucket",
+          "kind": "external",
+          "col": 2,
+          "row": 5,
+          "tech": "S3"
+        }
+      ],
+      "edges": [
+        {
+          "from": "http",
+          "to": "batch",
+          "label": "Admits append"
+        },
+        {
+          "from": "http",
+          "to": "read",
+          "label": "Serves snapshot / replay"
+        },
+        {
+          "from": "batch",
+          "to": "commit",
+          "label": "Flushes candidates"
+        },
+        {
+          "from": "commit",
+          "to": "store",
+          "label": "Reads head; publishes"
+        },
+        {
+          "from": "read",
+          "to": "store",
+          "label": "Reads authoritative head / segments"
+        },
+        {
+          "from": "read",
+          "to": "cache",
+          "label": "Looks up verified bytes and offsets"
+        },
+        {
+          "from": "cache",
+          "to": "store",
+          "label": "Rebuilds on misses"
+        },
+        {
+          "from": "store",
+          "to": "s3",
+          "label": "GET / conditional PUT"
+        }
+      ],
+      "boundaries": [
+        {
+          "label": "Go ledger replica",
+          "nodes": [
+            "http",
+            "batch",
+            "read",
+            "commit",
+            "store",
+            "cache"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "4. Durable representation and commit protocol",
+      "body": [
+        "Use a single-region general-purpose S3 bucket with strongly consistent GET and per-key atomic conditional PUT. Verify these guarantees on any compatible implementation. Use conditional create for immutable candidate objects and `If-Match` of the head ETag for publication. Never derive committed state from LIST. A versioned head has a monotonic generation and fresh unique commit nonce, preventing an intentional ABA rewrite; ETag is an opaque concurrency token, not a content checksum. The service never deletes or resets a head.",
+        "Each candidate segment contains stream identity, parent segment key and digest, generation, offset interval, canonical producer batches and checksum. Use unique random candidate keys and SHA-256 verification. A candidate is immutable and may exist without being committed. The head contains tip key/digest, generation, last offset, and a bounded map of latest producer sequences, digests and receipts. Cap head size at 32 KiB and reject stream creation that cannot fit; candidate object size capped at 1 MiB including framing. The parent-linked chain rooted at head is the only authoritative history.",
+        "Commit algorithm: read or reuse a previously verified head and ETag; validate producer sequences against that version; consolidate at most one new batch per producer; resolve identical duplicates and reject conflicting payloads. Assign candidate offsets deterministically in local admission order. PUT candidate with If-None-Match: *. Only after successful or independently verified durable candidate creation, PUT replacement head with If-Match: old ETag. The successful CAS is the linearization point for all new batches. A CAS loser must reload head, revalidate every batch and construct a new candidate, never publish old offsets. A stale cache cannot overwrite a winning head.",
+        "If PUT outcome is ambiguous, retry conditional create with the same key and verify its bytes if already present. If CAS outcome is ambiguous, reread the head and inspect latest producer receipts; same digest means committed, a still-eligible sequence may retry, and an advanced producer sequence yields already advanced. Never infer failure from timeout or success from candidate existence. Revalidate before any new candidate; no speculative acknowledgement. If unable to establish result before deadline, return ambiguous 503. Head caches may advance only to verified newer generations; snapshot reads always use fresh GET.",
+        "An authenticated snapshot token pins a committed tip and last offset. Build a local SQLite index of offset ranges to immutable segment keys by following parent links from that tip; cache entries keyed by stream and segment digest. Verify tenant, stream, generation, range continuity and digest before indexing or returning content. Reads may reuse a previously verified ancestor index only when ancestry is proven. SQLite transactions make the local index atomic; partial caches are safe to discard. On cold arbitrary-offset read, index rebuild runs under bounded workers and returns 503 warming until its requested range is verified. A recent tail can be read from a verified tip without full rebuild. No compaction, GC or lifecycle expiration in v1; orphan candidates consume storage but cannot be observed by readers."
+      ]
+    },
+    {
+      "type": "code",
+      "language": "text",
+      "code": "tenant/<tenant>/stream/<stream>/head.json  (mutable, conditional only)\n  {generation, commit_nonce, last_offset, tip_key, tip_sha256,\n   producers: {id: {seq, request_digest, first, last}}}\n\ntenant/<tenant>/stream/<stream>/segments/<candidate-uuid>\n  {format_version, stream_id, generation, parent_key, parent_sha256,\n   first_offset, last_offset, producer_batches, events}\n\nhead (g=3, last=9)\n   -> segment C (7..9) -> B (4..6) -> A (1..3) -> genesis\n   X  orphan candidate D (7..10): never linked, never visible",
+      "caption": "Object contents are illustrative. Sign snapshot tokens with a shared deployment key; persist that key outside ephemeral workers, rotate deliberately, and never log tokens or event payloads."
+    },
+    {
+      "type": "widget",
+      "kind": "stepper",
+      "title": "Two writers race and one loses its response",
+      "intro": "Both replicas can attempt publication. The head CAS, not affinity or a process-local mutex, decides which append wins.",
+      "steps": [
+        {
+          "title": "Read same head",
+          "actor": "Replica A and B",
+          "body": "Both observe generation 3, last offset 9 and ETag e3. Producers P and Q are eligible."
+        },
+        {
+          "title": "Upload candidates",
+          "actor": "Replica A and B",
+          "body": "A creates candidate X for offsets 10–11; B creates candidate Y for offsets 10–12. Both are durable, neither is yet committed."
+        },
+        {
+          "title": "A publishes",
+          "actor": "Object storage",
+          "body": "A conditionally replaces head e3 with generation 4 pointing to X. B's CAS on e3 fails. A's HTTP response is lost."
+        },
+        {
+          "title": "B rebuilds",
+          "actor": "Replica B",
+          "body": "B reads generation 4, validates Q again and creates Z for offsets 12–14 with parent X. B publishes generation 5. Y remains orphaned."
+        },
+        {
+          "title": "A retries",
+          "actor": "Producer P",
+          "body": "P repeats its sequence and digest. A or B sees the durable receipt in the latest head and returns offsets 10–11, without another append."
+        },
+        {
+          "title": "Replay",
+          "actor": "Consumer",
+          "body": "A fresh snapshot at generation 5 reads Z then X through their verified chain, returns offsets 10–14 in ascending order. No orphan data appears."
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "5. Off-the-shelf versus custom",
+      "body": [
+        "Use proven implementations for transport, storage, telemetry and local indexing. Own the narrow protocol whose behavior is the product. Do not build a distributed filesystem, broker, consensus library or embedded database merely to add technology.",
+        {
+          "list": [
+            "Reuse Go net/http and AWS SDK: HTTP cancellation, pooling and retry controls. Disable hidden unsafe semantic retries or ensure all retry operations preserve conditional preconditions.",
+            "Reuse S3 for durable bytes, strong per-key reads and conditional writes; use a verified local S3-compatible adapter for development, but real S3 contract tests are mandatory.",
+            "Reuse SQLite for a disposable range index and SSD filesystem for immutable cached segments. SQLite WAL, if enabled, is for local performance only; no durable acknowledgement depends on SQLite.",
+            "Reuse OpenTelemetry SDK and collector; use an external metrics backend. Measure before adding Redis/Valkey, NATS, Redpanda or DuckDB.",
+            "Custom Go: stream contract, batch assembly and quotas, candidate serialization, CAS publication, conflict reconciliation, token semantics, index rebuild, cache verification and fault-injection boundaries. Custom test harness and independent reference model.",
+            "Later: DuckDB for bounded analytics over published Parquet projections; NATS Core for best-effort wakeups (poll authoritative head after reconnect); Valkey for shared cache only if measurements justify it; Redpanda or JetStream if low-latency broker durability becomes a requirement. None is on the v1 correctness path."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tradeoffs",
+      "heading": "Durable write path alternatives",
+      "options": [
+        "Object-only CAS (v1)",
+        "Redpanda + remote tier",
+        "SQLite per owner"
+      ],
+      "dimensions": [
+        {
+          "name": "Acknowledgement",
+          "values": [
+            "After segment + head publication",
+            "After broker's configured durable replication; remote tier is separate",
+            "After durable local transaction; remote backup is separate"
+          ]
+        },
+        {
+          "name": "Write latency",
+          "values": [
+            "Two remote PUTs; batch to amortize",
+            "Can avoid synchronous object-store round trips on ordinary broker writes",
+            "Local fsync; replication changes cost"
+          ]
+        },
+        {
+          "name": "Failure ownership",
+          "values": [
+            "Object provider handles per-key consistency; custom publication and cache recovery",
+            "Broker owns partition replication and log",
+            "Need placement, failover and replication for host-loss durability"
+          ]
+        },
+        {
+          "name": "Learning focus",
+          "values": [
+            "Remote-first log, CAS, idempotence, recovery",
+            "Broker integration and operations",
+            "Owner lifecycle and replication"
+          ]
+        },
+        {
+          "name": "When it wins",
+          "values": [
+            "Moderate write latency, long-lived data, cheap disposable compute",
+            "High-throughput streaming and established Kafka consumers",
+            "Low-latency per-object state with appropriate durable placement"
+          ]
+        }
+      ],
+      "verdict": "Start object-only to expose the remote-storage tradeoff. If measured latency or request amplification is unacceptable, revisit the contract rather than smuggling in a second source of truth."
+    },
+    {
+      "type": "section",
+      "heading": "6. Safety — what must never happen",
+      "body": [
+        {
+          "list": [
+            "S1 — Acknowledgement durability: every successful append receipt identifies events reachable from the committed head after arbitrary replica crash/restart; no acknowledged event is lost under the assumed object-store durability.",
+            "S2 — No fork or gap: for any stream, committed histories form prefix-related sequences, with unique contiguous offsets starting at 1; only a successful CAS advances the prefix.",
+            "S3 — Logical idempotence: each producer sequence commits at most once; a repeated latest sequence with the same digest has the same receipt; differing digest never mutates committed state.",
+            "S4 — Snapshot integrity: replay returns exactly the requested subrange of the pinned committed prefix, with no phantom candidate, duplicate, missing offset or data from a newer snapshot.",
+            "S5 — Isolation: all authorized writes, receipts, cache entries and reads are tenant/stream scoped; invalid tokens or mismatched prefixes cannot leak data.",
+            "S6 — Publication integrity: every head reference resolves to a durable verified segment with correct parent and interval; invalid checksums or missing committed objects fail closed, never return partial success.",
+            "S7 — Bounded admission: per-stream and per-tenant queues, in-flight candidate uploads, cache bytes and rebuild workers never exceed configured limits. Overload produces explicit errors, not unbounded growth."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "7. Conditional liveness and fault model",
+      "body": [
+        "Assume crash/recovery and omission faults, arbitrary message delay, duplicate attempts, reordered completions, transient throttling and network partitions. Object store must eventually be reachable, strongly consistent and durable; no Byzantine service or permanent loss of acknowledged remote bytes. HTTP clients can crash and persist producer sequence externally. A 503 is not evidence that an append did not commit.",
+        {
+          "list": [
+            "L1 — An eligible batch retried by a compliant producer eventually gets a receipt if the provider recovers, competing work is finite or fairly scheduled, admission capacity is available, and retries continue. CAS guarantees at least one racing writer progresses, not starvation freedom for every writer under unlimited contention.",
+            "L2 — After a worker crash, another healthy worker can serve fresh snapshots and accept writes without recovering the failed worker's disk; existing in-flight requests may need retry.",
+            "L3 — Under finite pinned history and adequate resources, an offset-index rebuild eventually finishes and replay returns a page. Permanent missing committed data is an explicit integrity failure, not a liveness success.",
+            "L4 — After load falls below measured service capacity, queues drain, backoff subsides, and healthy tenants regain service. Define a bounded experimental recovery window rather than implying an asynchronous network has a universal deadline."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "pitfall",
+      "title": "No availability during a storage partition",
+      "body": "If a replica cannot establish the authoritative head or publish a CAS, it must fail fresh operations or return an ambiguous retryable error. Pinned cached reads may succeed only if the entire requested range can be independently verified. Do not trade durability for availability without changing the API contract."
+    },
+    {
+      "type": "section",
+      "heading": "8. Property-based tests and independent oracle",
+      "body": [
+        "Use Go testing plus a stateful generator (for example rapid) and native Go fuzzing for serialization/token parsing. Maintain an independent simple reference model: map of tenant/stream to ordered list of events and per-producer last sequence/digest/receipt. Model operations use mathematical append and sequence checks, never call the production codec, cache or commit algorithm. Generate registrations, valid and invalid batch sequences, repeated and changed payloads, snapshots, page limits, tenant mismatches, and cache evictions.",
+        "Record invocation/response intervals, inputs, receipt and snapshot IDs. For small concurrent histories use bounded exhaustive linearizability checking against the model, including pending operations that may have committed; inspect a separately decoded durable object chain to resolve ambiguous responses after quiescence. Check fresh snapshot creation order, pinned pagination, exact receipts and payload digests. Keep large runs scalable with incremental invariants plus periodic full independent scans; do not call sampled checks a proof.",
+        {
+          "list": [
+            "P1: arbitrary sequential commands match model receipts and read results (S1–S5).",
+            "P2: splitting replay into pages of random sizes and concatenating yields the same snapshot prefix; cache eviction or restart does not change it (S4).",
+            "P3: replaying identical eligible batch requests produces exactly one logical append; changed retry digest, sequence gaps and older sequences do not commit (S3).",
+            "P4: all generated successful candidate encodings independently decode and checksum; malformed sizes, digest, offset and token mutations fail closed (S5–S6).",
+            "P5: concurrent append histories admit a legal order consistent with non-overlapping operations; unacknowledged commits are permitted but never double applied (S1–S3).",
+            "P6: bounded queue and cache budgets remain intact for random payloads, cancellations and slow storage (S7).",
+            "Shrink commands and input payloads on failure; preserve the original seed, minimized trace, model state, durable objects and program revision."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "9. Deterministic simulation testing — run the real protocol",
+      "body": [
+        "Design the commit engine as a deterministic state machine driven by explicit effects and completions. Production adapters execute effects with goroutines and real IO; the simulator drives the same engine with a virtual clock, seeded scheduler, simulated object storage and simulated local cache. Do not wrap uncontrolled goroutines in a seeded RNG and claim deterministic replay. All clocks, randomness, IO results and timers are injected; deterministic iteration over maps is mandatory. HTTP parsing and actual SQLite are tested separately in real integration runs.",
+        "Simulated S3 models a linearizable per-key object store with opaque version tokens. Separate request arrival, atomic operation, response delivery and timeout events. Drop a response after a successful PUT, delay stale CAS, reorder client operations, inject 409/412/429/503, crash replicas before and after both PUTs, corrupt a cache entry, exhaust local disk, and heal partitions. Model only supported storage behavior during normal tests; missing/corrupt committed objects are explicitly outside-model robustness probes.",
+        "Use two to four replicas, multiple producers and tenants, small batches and frequent faults. Assert S1–S7 at every relevant transition with protocol-aware checks; use the independent reference model and durable-chain audit at quiescence. For liveness, stop injecting faults and allow fair bounded arrivals, then require pending eligible retries to finish within a configurable virtual-time budget. Compare state and trace digests for identical seeds; also run changed scheduler seeds against the same workload.",
+        {
+          "list": [
+            "Mandatory scripted cases: candidate persisted then crash; CAS committed then response lost; two writers race the same producer; conflicting digest races; stale writer retries after another commit; reader pins snapshot during publication; complete cache loss; corrupt candidate or cache; provider outage with overloaded tenant; restore and verify every acknowledged receipt.",
+            "Replay artifact: schema version, Git SHA, binary/config hashes, workload seed, scheduler seed, virtual timestamps, fault decisions, invocation/response history, provider transitions, invariant failure, final state digest and minimized reproducer. Store JSONL and checksums locally; archive to a distinct test-results bucket.",
+            "Suggested gates: 1,000 seeds per PR, 10,000 nightly, at least 100,000 on a release candidate if runtime permits; zero invariant violations. Any failure blocks release until reproduced or explicitly characterized. These counts are starting budgets, not evidence of exhaustive coverage."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "go",
+      "code": "// Proposed effect boundary, illustrative—not implemented.\ntype ObjectStore interface {\n    Get(key string) (Object, error)\n    Create(key string, body []byte) error  // If-None-Match: *\n    Replace(key, etag string, body []byte) error // If-Match\n}\n// Production executes emitted effects asynchronously.\n// Simulation schedules their completion and drives the same transition logic.\n// Independent model sees only API histories and separately decoded durable state.",
+      "caption": "Do not use the fake object store as the independent logical oracle. Its job is to emulate a dependency, not decide whether the ledger API is correct."
+    },
+    {
+      "type": "section",
+      "heading": "10. Real-system validation harnesses",
+      "body": [
+        "Simulation cannot validate SDK behavior, actual S3 semantics, SQLite corruption behavior, kernel scheduling, memory growth or network performance. Run a distinct integration and performance program using the same API contract.",
+        {
+          "list": [
+            "H1 provider contract: test real S3 with two independent clients, strong read-after-write, concurrent conditional create/CAS, stale ETag rejection and timeout/reconciliation via a faulting HTTP transport. Repeat against local adapter; reject unsupported semantics.",
+            "H2 multi-process recovery: run two or three real Go replicas on Linux/K3s, issue concurrent writes from a separate load generator that persists its receipt ledger, kill processes at named failpoints, discard all local volumes, restart on different nodes, and compare a complete replay to the independent receipt ledger plus resolved ambiguous calls.",
+            "H3 performance microbenchmarks: measure 8 KiB and 1 MiB GET/PUT, head CAS, sequential/random SSD read, fsync, encoding and compression separately. Record p50/p95/p99, bytes/s, CPU, allocations and sample counts. Distinguish warm versus cold connections and local versus same-region remote networking.",
+            "H4 open-loop load: run balanced 100, 500, 1,000 and 2,000 events/s, then 80% traffic to one stream, with variable event size and cache hit rate. Record offered, admitted and acknowledged rate, client-observed percentiles including queue time, 429/503, object operations per event, conflicts, queue depth, index rebuild time, RSS, disk bytes and tenant-B latency. Use fixed arrival schedules to avoid coordinated omission.",
+            "H5 soak and fault recovery: initially 1-hour steady run, then 24-hour capped/rotated-stream run with random process kills, 30-second storage outages, slow responses and full cache eviction. Archive each run with seed, configuration, commit, histograms, traces, provider request counts, receipts and end-to-end checksum. Keep monitoring overhead measurable; never send raw tenant payloads to telemetry.",
+            "H6 resource safety and isolation: exhaust cache capacity, simulate a noisy tenant and cancellation storm. Assert configured limits; fail if quiet-tenant p95 rises more than 2× baseline at its fixed offered rate or queue never drains after the fault. Tune quotas if the target is infeasible."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "11. Evidence gates and build sequence",
+      "body": [
+        "Initial acceptance targets, not observed results: zero acknowledged loss, zero duplicate logical appends or replay inconsistencies across deterministic and integration runs; p95 append below 1 s at 1,000 offered events/s over 8 balanced streams on a chosen same-region deployment; pinned warm single-segment p95 below 10 ms; fresh p95 below 250 ms for cached payload; explicit 429 under overload; writes resume within 10 s after provider recovery at sustainable load. Treat these as hypotheses. Report an unmet target, never hide it by excluding errors or queueing. Cold historical replay has no interactive latency target until index design is measured.",
+        {
+          "list": [
+            "Milestone A: specify model, object layout and API; implement single replica append with two PUTs and snapshot replay. Measure actual primitives and check provider contract.",
+            "Milestone B: multi-replica races, idempotency, bounded admission and cache/index recovery. Add deterministic transition engine before expanding concurrency.",
+            "Milestone C: implement property tests and DST with mandatory failpoints; add real process crash harness and independent receipt ledger; establish safety gate.",
+            "Milestone D: run cold/warm and balanced/skew benchmarks; add affinity, cache or batch changes only when a quantitative prediction is disproved or a bottleneck is measured.",
+            "Milestone E: long soak, operator metrics, per-tenant quota and usage metering. Compare against a simple SQLite or Redpanda-backed baseline under the same workload and acknowledgement semantics (where different, state the difference)."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "12. Design pain points and decisions deliberately deferred",
+      "body": [
+        {
+          "list": [
+            "Two serial remote operations per commit: current napkin values leave little slack at a 500 ms flush interval. Adaptive batching, larger windows or finer partitioning may be needed. Hot streams cannot be scaled by adding stateless replicas alone.",
+            "Request cost: low-volume streams generate tiny segments. At the example load, 2.76 million PUTs/day is material; measure provider-specific bills and compare partition multiplexing, which would complicate ordering and isolation.",
+            "Cold history: a linked list enables simple atomic publication but deep traversal and rebuild are expensive. Immutable sparse checkpoints or a persistent tree index could reduce read amplification; make publication and recovery safe before adding them.",
+            "Orphan and retention management: no deletion in v1. Production needs reachability-aware GC with grace periods and in-flight writer/snapshot protection, compaction and expiry semantics. Candidate retries can exhaust space even when no new events commit.",
+            "Metadata size: per-producer high-water marks make deduplication bounded only because producer count and protocol are bounded. Supporting arbitrary request IDs or indefinite historical receipts changes the data structure and cost.",
+            "CAS contention and fairness: no owner lease is required for safety, but affinity is only a performance hint. Prove or measure fairness before claiming eventual completion under sustained contention.",
+            "Durability dependency: single region, no independent disaster-recovery guarantee; portability hinges on real conditional-write behavior. S3 availability is on the write and fresh-read critical path.",
+            "Testability cost: a deterministic engine/effect adapter is more work than straightforward goroutines; simulator fidelity and independent model quality are essential. Passing DST is not proof of actual provider correctness.",
+            "Commercial scope: fixed streams, no retention deletion, weak cold replay and no billing/security hardening make this a learning POC, not a production service. Paid-platform work follows after correctness evidence."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "insight",
+      "title": "How to use AI during implementation",
+      "body": "Own the API contract, fault model, napkin estimates, invariants and acceptance thresholds. Delegate scaffolding, adapter code, generators and dashboard wiring; independently review the commit transition, oracle, replay artifacts and performance discrepancies. The design is complete as a proposal; no code, experiments or evidence of passing system tests exist yet."
+    },
+    {
+      "type": "glossary",
+      "heading": "Mechanisms to master",
+      "terms": [
+        {
+          "term": "Compare-and-swap (CAS)",
+          "definition": "A conditional state replacement that succeeds only if the expected version is still current.",
+          "why": "Serializes stream publication without implementing a consensus cluster."
+        },
+        {
+          "term": "Linearization point",
+          "definition": "The instant at which an operation logically takes effect.",
+          "why": "A successful head CAS commits new events; a fresh head GET pins a snapshot."
+        },
+        {
+          "term": "Immutable segment",
+          "definition": "An object containing one candidate batch and the link to its parent.",
+          "why": "Cacheable without invalidation and durable before publication."
+        },
+        {
+          "term": "Derived state",
+          "definition": "Data that can be reconstructed from authoritative history.",
+          "why": "SQLite index and SSD cache can be lost without losing events."
+        },
+        {
+          "term": "Conditional liveness",
+          "definition": "Eventual progress under explicitly stated availability and scheduling assumptions.",
+          "why": "Avoids impossible unconditional guarantees under network partitions."
+        },
+        {
+          "term": "Deterministic simulation",
+          "definition": "Controlled execution of the real protocol with virtual time and seeded fault schedules.",
+          "why": "Reproduces otherwise rare concurrency failures."
+        }
+      ]
+    },
+    {
+      "type": "references",
+      "heading": "Primary sources and reading connections",
+      "items": [
+        {
+          "title": "Napkin math reference",
+          "url": "https://github.com/sirupsen/napkin-math/blob/master/README.md",
+          "note": "Compare the photographed slide assumptions with revised throughput and latency rows; rerun local probes."
+        },
+        {
+          "title": "turbopuffer architecture",
+          "url": "https://turbopuffer.com/docs/architecture",
+          "note": "Object-only durability, batching, cache locality and consistency costs."
+        },
+        {
+          "title": "Amazon S3 conditional writes",
+          "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html",
+          "note": "The exact conditional-create and ETag update semantics on which the proposed protocol depends."
+        },
+        {
+          "title": "Redpanda tiered storage",
+          "url": "https://docs.redpanda.com/streaming/current/manage/tiered-storage/",
+          "note": "Contrast broker durability and remote segment replay with synchronous object-first commit."
+        },
+        {
+          "title": "TigerBeetle protocol-aware DST",
+          "url": "https://tigerbeetle.com/blog/2026-08-20-protocol-aware-dst/",
+          "note": "Test internal protocol invariants using controlled storage, network and time."
+        },
+        {
+          "title": "Convex queries",
+          "url": "https://docs.convex.dev/functions/query-functions",
+          "note": "Snapshot consistency and reactive query semantics as inspiration, not replicated here."
+        },
+        {
+          "title": "Cloudflare storage options",
+          "url": "https://developers.cloudflare.com/workers/platform/storage-options/",
+          "note": "Durable Objects and identity-scoped compute; distinguish affinity from exclusive ownership."
+        },
+        {
+          "title": "Notebook completed reading catalog",
+          "url": "https://github.com/nickstrad/systems-engineering-notebook/blob/main/reading/books.json",
+          "note": "Reading status and transfer topics used to select the design and validation approach."
+        },
+        {
+          "title": "Notebook design authoring guide",
+          "url": "https://github.com/nickstrad/systems-engineering-notebook/blob/main/design/README.md",
+          "note": "Data-driven tutorial format, native C4 diagrams and widgets."
+        }
+      ]
+    }
+  ]
+}
