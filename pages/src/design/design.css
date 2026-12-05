@@ -362,6 +362,13 @@
   color: #a35339;
   white-space: nowrap;
   width: 1%;
+  position: sticky;
+  left: 0;
+  background: #f8f7f1;
+}
+.tradeoffs td,
+.tradeoffs thead th + th {
+  min-width: 150px;
 }
 .tradeoffs tbody tr:last-child th,
 .tradeoffs tbody tr:last-child td {
@@ -926,5 +933,14 @@
   .code-block pre {
     font-size: 12px;
     padding: 14px;
+  }
+  .tradeoffs th,
+  .tradeoffs td {
+    padding: 12px;
+  }
+  .tradeoffs tbody th {
+    white-space: normal;
+    width: 88px;
+    min-width: 88px;
   }
 }

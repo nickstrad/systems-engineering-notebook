@@ -1,155 +1,340 @@
 {
+  "$schema": "./schema.json",
   "slug": "url-shortener",
   "title": "Designing a URL shortener",
   "date": "2026-12-05",
-  "summary": "Start from the traffic numbers, then grow a tiny redirect service into something that survives a read-heavy internet.",
+  "summary": "Start from the traffic numbers, build the simplest service that works, then fix each way it breaks: IDs, caching, hot links and analytics.",
   "system": "URL shortener",
   "level": "intermediate",
-  "tags": ["caching", "storage", "id-generation"],
+  "tags": ["system-design", "caching", "id-generation", "key-value-store", "http-redirects"],
   "blocks": [
     {
       "type": "overview",
-      "lede": "A URL shortener looks trivial, and that is exactly why it teaches well: the **numbers** decide the design.",
-      "prompt": "Design a service that turns a long URL into a short link and redirects visitors who open it. Assume 100 million new links a month and a 100:1 read-to-write ratio.",
+      "lede": "A URL shortener looks trivial, which is why it teaches well. The **numbers** decide the design, and every box you add should answer a specific way the simpler design breaks.",
+      "prompt": "Design a service that turns a long URL into a short link and redirects anyone who opens it. Assume 100 million new links a month, 100 redirects for every link created, links kept for 5 years, and a link's target never changes.",
       "learn": [
-        "How to turn a product prompt into **requirements and traffic numbers**",
-        "Why the read path, not the write path, shapes the architecture",
-        "How `base62` IDs, caches and a key-value store fit together"
+        "Turn a product prompt into **requirements and traffic numbers**, and see what the numbers do and do not demand",
+        "Start with the simplest design and let its failures justify each new component",
+        "Compare four ways to generate short IDs and pick one on evidence",
+        "Keep redirects fast with layered caches, and keep analytics off the critical path"
       ]
     },
     {
       "type": "section",
-      "heading": "Requirements first",
+      "heading": "Clarify the requirements",
       "body": [
-        "Before drawing boxes, write down what the system must do and what it may **not** do. Functional needs are small; the non-functional ones carry the weight.",
+        "Spend the first minutes pinning down what the system must do, how well, and what you will deliberately *not* build. Each non-functional line below will later justify a design choice.",
+        "**Functional**",
         {
           "list": [
             "Create a short link for a long URL",
-            "Redirect a short link to its target in under 50 ms at the 99th percentile",
-            "Links should not be guessable or reusable by accident"
+            "Visiting a short link redirects to the original URL",
+            "Links are immutable: the target never changes after creation"
           ]
         },
-        "Everything else (custom aliases, analytics, expiry) is a later refinement. See [the original discussion](https://en.wikipedia.org/wiki/URL_shortening) for a longer list."
+        "**Non-functional**",
+        {
+          "list": [
+            "Redirects are fast: p99 under 50 ms of service time, anywhere in the world",
+            "Redirects are highly available (target 99.99%): a dead link breaks every page that shared it. Creating links may be less available than redirecting",
+            "Durable: a link created today still works in 5 years",
+            "Codes are short and not guessable one after another"
+          ]
+        },
+        "**Out of scope for this design**",
+        {
+          "list": [
+            "Custom aliases such as `sho.rt/spring-sale`, which turn ID generation into a uniqueness check on user input",
+            "Link expiry and deletion; we only note where they would plug in",
+            "Per-click analytics beyond aggregate counts, and user accounts beyond an API key"
+          ]
+        }
       ]
     },
     {
       "type": "widget",
       "kind": "estimator",
       "title": "Back-of-envelope capacity",
-      "intro": "Move the sliders and watch the load and storage figures change. The formulas are the whole point.",
+      "intro": "Every default is an *illustrative assumption*, not a measurement. Move the sliders and watch which numbers are scary and which are not.",
       "inputs": [
         { "id": "new_per_month", "label": "New links per month", "min": 1000000, "max": 10000000000, "step": 1000000, "default": 100000000, "unit": "links", "scale": "log" },
-        { "id": "read_ratio", "label": "Reads per write", "min": 1, "max": 1000, "step": 1, "default": 100, "scale": "log" },
-        { "id": "bytes_per_link", "label": "Bytes per stored link", "min": 100, "max": 2000, "step": 50, "default": 500, "unit": "B" }
+        { "id": "read_ratio", "label": "Redirects per link created", "min": 1, "max": 1000, "step": 1, "default": 100, "scale": "log" },
+        { "id": "years", "label": "Retention", "min": 1, "max": 20, "step": 1, "default": 5, "unit": "years" },
+        { "id": "bytes_per_record", "label": "Bytes per stored link", "min": 100, "max": 2000, "step": 50, "default": 500, "unit": "B" },
+        { "id": "peak_factor", "label": "Peak-to-average traffic", "min": 1, "max": 10, "step": 0.5, "default": 3, "unit": "x" },
+        { "id": "hit_pct", "label": "Cache hit ratio", "min": 50, "max": 99.5, "step": 0.5, "default": 95, "unit": "%" }
       ],
       "outputs": [
-        { "id": "writes_per_sec", "label": "Write rate", "formula": "new_per_month / (30 * 24 * 3600)", "format": "rate", "unit": "writes" },
-        { "id": "reads_per_sec", "label": "Read rate", "formula": "writes_per_sec * read_ratio", "format": "rate", "unit": "redirects", "note": "Reads are what the cache has to absorb." },
-        { "id": "storage_5y", "label": "Storage over five years", "formula": "new_per_month * 12 * 5 * bytes_per_link", "format": "bytes" },
-        { "id": "hot_set", "label": "Cache for the hottest 20% of one year", "formula": "new_per_month * 12 * bytes_per_link * 0.2", "format": "bytes", "note": "A **small hot set** serves most traffic and fits in memory." },
-        { "id": "hit_target", "label": "Cache hit target", "formula": "0.95", "format": "percent" }
+        { "id": "writes_per_sec", "label": "Average writes", "formula": "new_per_month / 2592000", "format": "rate", "note": "A 30-day month is 2,592,000 seconds. Creating links is a trickle." },
+        { "id": "reads_per_sec", "label": "Average redirects", "formula": "writes_per_sec * read_ratio", "format": "rate", "note": "The read path carries the load, so it gets the optimization effort." },
+        { "id": "peak_reads_per_sec", "label": "Peak redirects", "formula": "reads_per_sec * peak_factor", "format": "rate", "note": "Size for the peak, not the average. A viral link can exceed even this." },
+        { "id": "total_records", "label": "Links stored at the end", "formula": "new_per_month * 12 * years", "unit": "links", "note": "Nothing is deleted, so the count only grows." },
+        { "id": "storage", "label": "Storage before replication", "formula": "total_records * bytes_per_record", "format": "bytes", "note": "Terabytes fit on one big machine but not comfortably. Replicas multiply it, and a partitioned store keeps each node small." },
+        { "id": "id_chars", "label": "Code length", "formula": "max(1, ceil(log10(total_records * 100) / log10(62)))", "unit": "characters", "note": "Characters in base62 so that at most 1% of all possible codes are ever used. Low occupancy keeps random IDs from colliding often." },
+        { "id": "id_space", "label": "Possible codes", "formula": "62 ^ id_chars", "note": "62 symbols per position: `0-9`, `a-z`, `A-Z`." },
+        { "id": "occupancy", "label": "Share of codes used", "formula": "total_records / id_space", "format": "percent", "note": "The odds that one randomly chosen code is already taken, once the table is full." },
+        { "id": "db_reads_per_sec", "label": "Store reads at peak", "formula": "peak_reads_per_sec * (1 - hit_pct / 100)", "format": "rate", "note": "Only cache misses reach the database. A good cache turns thousands of redirects a second into hundreds of reads." }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "insight",
+      "title": "What the numbers say",
+      "body": "At the defaults, a few thousand redirects a second is well within what one modest server and one database can do. We are not designing for raw throughput. We are designing for **latency far from the data center, availability when one machine dies, and 10x growth**. Say so out loud: it keeps you from over-building."
+    },
+    {
+      "type": "section",
+      "heading": "Design the API first",
+      "body": [
+        "Two operations carry the whole product. Creating a link is a `POST` that returns a code. Following a link is a `GET` that returns a redirect and no body. The one decision that matters is the status code of that redirect.",
+        {
+          "list": [
+            "**301 Moved Permanently** tells browsers and proxies the move is forever, so they cache it and skip your service next time",
+            "**302 Found** is temporary and is not reused unless you add caching headers, so every click reaches you and you keep control of the link"
+          ]
+        }
       ]
     },
     {
       "type": "code",
       "language": "http",
-      "code": "POST /v1/links\n{ \"url\": \"https://example.com/a/very/long/path\" }\n\n201 Created\n{ \"short\": \"https://sho.rt/aZ3kQ9\" }",
-      "caption": "The write API is one call. The redirect is a plain `GET /<id>` returning `301` or `302`."
+      "code": "POST /v1/links HTTP/1.1\nHost: api.sho.rt\nAuthorization: Bearer <api-key>\nContent-Type: application/json\n\n{ \"url\": \"https://example.com/blog/2026/a-very-long-article-title?utm_source=newsletter\" }\n\nHTTP/1.1 201 Created\nContent-Type: application/json\n\n{ \"code\": \"aZ3kQ9x\", \"short_url\": \"https://sho.rt/aZ3kQ9x\" }\n\n\nGET /aZ3kQ9x HTTP/1.1\nHost: sho.rt\n\nHTTP/1.1 302 Found\nLocation: https://example.com/blog/2026/a-very-long-article-title?utm_source=newsletter\nCache-Control: private, max-age=0",
+      "caption": "Create a link, then follow it. The redirect has no body, so it is cheap to serve."
     },
     {
-      "type": "diagram",
-      "title": "System context",
-      "level": "context",
-      "caption": "Who talks to the shortener, and which outside systems it depends on.",
-      "nodes": [
-        { "id": "user", "label": "Visitor", "kind": "person", "description": "Opens a short link in a browser.", "col": 0, "row": 0 },
-        { "id": "owner", "label": "Link owner", "kind": "person", "description": "Creates and shares short links.", "col": 0, "row": 1 },
-        { "id": "shortener", "label": "URL shortener", "kind": "system", "description": "Creates short links and redirects to targets.", "col": 1, "row": 0 },
-        { "id": "scanner", "label": "Safe browsing", "kind": "external", "tech": "HTTPS API", "description": "Flags malicious target URLs.", "col": 2, "row": 0 }
-      ],
-      "edges": [
-        { "from": "user", "to": "shortener", "label": "Follows short link", "tech": "HTTPS" },
-        { "from": "owner", "to": "shortener", "label": "Creates links" },
-        { "from": "shortener", "to": "scanner", "label": "Checks target URLs" }
+      "type": "callout",
+      "tone": "pitfall",
+      "title": "A cached 301 hides clicks and cannot be taken back",
+      "body": "Once a browser has cached a `301`, repeat visits never reach you, so click counts undercount and you cannot change the target or take down an abusive link for people who already have it. Some shorteners accept that trade to save load or help search engines. Here, control and analytics win, so redirects are `302`."
+    },
+    {
+      "type": "section",
+      "heading": "Version 1: the simplest thing that works",
+      "body": [
+        "Begin with one stateless web app and one SQL database. The table has three columns that matter: `code` as the primary key, `long_url`, and `created_at`. To create a link, insert the row, take its auto-increment number and write it in base62. To redirect, look the code up by primary key and answer with a `302`.",
+        "This is a good launch design, and at our numbers it keeps up: a few thousand primary-key reads a second is easy for one database. Its failures are what tell you what to build next.",
+        {
+          "list": [
+            "**One machine, one region.** If the database is down, every link in the world is down. A distant visitor pays an intercontinental round trip, often over 100 ms, which blows the 50 ms budget before any work happens",
+            "**Reads and writes share fate.** A viral link hammers one row and one connection pool that creation also needs",
+            "**Sequential IDs are enumerable.** Anyone can walk `…1`, `…2`, `…3` and scrape every link, or read your growth rate off the counter",
+            "**One auto-increment is a single point of coordination.** It stops working when the data is partitioned across nodes",
+            "**Growth has no plan.** The table keeps growing for five years, with no obvious place to split it"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "Version 2: split the system along its failures",
+      "body": [
+        "Each change below answers one failure above. First the neighbors of the system, then its insides.",
+        {
+          "list": [
+            "Put a **CDN or edge** in front: it ends TLS near the visitor, absorbs abuse and hides most of the distance",
+            "Split **redirect** from **create**: they have a 100:1 load ratio and different availability needs, so they scale and fail independently",
+            "Put a **cache** (Redis) in front of the store: redirects are immutable and hot, which is the best case for caching",
+            "Move links to a **partitioned, replicated key-value store**: lookups are always by code, so no joins or transactions are needed",
+            "Generate IDs from an **ID allocator** instead of one auto-increment",
+            "Emit clicks to a **log** and aggregate them off the critical path"
+          ],
+          "ordered": true
+        }
       ]
     },
     {
       "type": "diagram",
-      "title": "Containers",
-      "level": "container",
-      "caption": "Inside the shortener: a stateless API in front of a cache and a key-value store.",
+      "title": "URL shortener: system context",
+      "level": "context",
+      "caption": "The system as a single box: who uses it and what it depends on. Leave the insides for the next diagram.",
       "nodes": [
-        { "id": "visitor", "label": "Visitor", "kind": "person", "description": "Follows short links.", "col": 0, "row": 1 },
-        { "id": "api", "label": "Redirect API", "kind": "container", "tech": "Go service", "description": "Resolves IDs and creates links.", "col": 1, "row": 1 },
-        { "id": "cache", "label": "Cache", "kind": "database", "tech": "Redis", "description": "Hot ID to URL mappings.", "col": 2, "row": 0 },
-        { "id": "store", "label": "Link store", "kind": "database", "tech": "Key-value store", "description": "Durable source of truth.", "col": 2, "row": 2 },
-        { "id": "events", "label": "Click events", "kind": "queue", "tech": "Log", "description": "Async analytics feed.", "col": 3, "row": 1 },
-        { "id": "worker", "label": "Aggregator", "kind": "component", "tech": "Batch job", "description": "Rolls clicks into counts.", "col": 3, "row": 2 }
+        { "id": "visitor", "label": "Visitor", "kind": "person", "description": "Opens short links in a browser or app.", "col": 0, "row": 0 },
+        { "id": "creator", "label": "Link creator", "kind": "person", "description": "Creates links through the API and reads click counts.", "col": 0, "row": 2 },
+        { "id": "shortener", "label": "URL shortener", "kind": "system", "description": "Creates short links and redirects visitors to the original URL.", "col": 1, "row": 1 },
+        { "id": "reputation", "label": "URL reputation service", "kind": "external", "tech": "HTTPS API", "description": "Flags phishing and malware targets.", "col": 2, "row": 1 }
       ],
       "edges": [
-        { "from": "visitor", "to": "api", "label": "GET /id", "tech": "HTTPS" },
-        { "from": "api", "to": "cache", "label": "Reads first" },
-        { "from": "api", "to": "store", "label": "Falls back to" },
-        { "from": "api", "to": "events", "label": "Emits clicks" },
-        { "from": "events", "to": "worker", "label": "Consumed by" }
+        { "from": "visitor", "to": "shortener", "label": "Follows short links", "tech": "HTTPS" },
+        { "from": "creator", "to": "shortener", "label": "Creates links, reads counts", "tech": "HTTPS" },
+        { "from": "shortener", "to": "reputation", "label": "Checks target URLs", "tech": "HTTPS" }
+      ]
+    },
+    {
+      "type": "diagram",
+      "title": "URL shortener: containers",
+      "level": "container",
+      "caption": "The read path runs down the left column and the write path down the right. The shared store sits between them.",
+      "nodes": [
+        { "id": "visitor", "label": "Visitor", "kind": "person", "col": 0, "row": 0 },
+        { "id": "cdn", "label": "CDN / edge", "kind": "external", "tech": "Managed CDN", "description": "TLS, DDoS absorption, optional short-TTL cache.", "col": 1, "row": 0 },
+        { "id": "creator", "label": "Link creator", "kind": "person", "col": 2, "row": 0 },
+        { "id": "redirect", "label": "Redirect service", "kind": "container", "tech": "Stateless, many instances", "description": "Resolves a code and answers 302.", "col": 0, "row": 1 },
+        { "id": "cache", "label": "Link cache", "kind": "database", "tech": "Redis cluster", "description": "Hot code to URL entries.", "col": 1, "row": 1 },
+        { "id": "create", "label": "Create API", "kind": "container", "tech": "Stateless, few instances", "description": "Validates URLs and writes links.", "col": 2, "row": 1 },
+        { "id": "clicks", "label": "Click log", "kind": "queue", "tech": "Kafka topic", "description": "Append-only click events.", "col": 0, "row": 2 },
+        { "id": "store", "label": "Link store", "kind": "database", "tech": "DynamoDB or Cassandra", "description": "Source of truth, partitioned by code.", "col": 1, "row": 2 },
+        { "id": "allocator", "label": "ID allocator", "kind": "container", "tech": "Counter in a small replicated DB", "description": "Hands out blocks of IDs.", "col": 2, "row": 2 },
+        { "id": "aggregator", "label": "Click aggregator", "kind": "container", "tech": "Stream or batch job", "description": "Rolls events into counts.", "col": 0, "row": 3 }
+      ],
+      "edges": [
+        { "from": "visitor", "to": "cdn", "label": "GET /code", "tech": "HTTPS" },
+        { "from": "cdn", "to": "redirect", "label": "Forwards request" },
+        { "from": "creator", "to": "create", "label": "POST /v1/links", "tech": "HTTPS" },
+        { "from": "redirect", "to": "cache", "label": "Looks up code" },
+        { "from": "redirect", "to": "store", "label": "Reads on a miss" },
+        { "from": "redirect", "to": "clicks", "label": "Emits click event" },
+        { "from": "clicks", "to": "aggregator", "label": "Consumed by" },
+        { "from": "create", "to": "allocator", "label": "Reserves ID blocks" },
+        { "from": "create", "to": "store", "label": "Writes link" }
       ],
       "boundaries": [
-        { "label": "URL shortener", "nodes": ["api", "cache", "store", "events", "worker"] }
+        { "label": "URL shortener", "nodes": ["redirect", "cache", "create", "clicks", "store", "allocator", "aggregator"] }
       ]
-    },
-    {
-      "type": "tradeoffs",
-      "heading": "Generating the short ID",
-      "options": ["Hash and truncate", "Counter + base62", "Random ID"],
-      "dimensions": [
-        { "name": "Collisions", "values": ["Possible; needs retry", "None by construction", "Rare; check on insert"] },
-        { "name": "Guessable", "values": ["No", "**Yes** unless shuffled", "No"] },
-        { "name": "Coordination", "values": ["None", "Counter must be shared", "None"] }
-      ],
-      "verdict": "A block-allocated counter with a reversible shuffle keeps IDs short and unique without collision retries."
     },
     {
       "type": "widget",
       "kind": "stepper",
       "title": "Following a short link",
-      "intro": "Step through what happens on a redirect, and where the time goes.",
+      "intro": "One redirect, hop by hop. Latencies are illustrative orders of magnitude, not measurements.",
       "steps": [
-        { "title": "Request arrives", "actor": "Visitor", "body": "The browser sends `GET /aZ3kQ9` to the nearest edge." },
-        { "title": "Cache lookup", "actor": "Redirect API", "body": "The API asks the cache for the ID. A **hit** answers in about a millisecond." },
-        { "title": "Store fallback", "actor": "Link store", "body": "On a miss the API reads the store and refills the cache." },
-        { "title": "Redirect", "actor": "Redirect API", "body": "The API replies `302` with the target URL and emits a click event." }
+        { "title": "The browser asks for the link", "actor": "Visitor", "body": "The browser resolves `sho.rt` and sends `GET /aZ3kQ9x` to the nearest CDN point of presence. TLS ends there, so the handshake covers a short distance." },
+        { "title": "The edge forwards it", "actor": "CDN / edge", "body": "The edge could answer from its own cache if the redirect carried a short `max-age`. In this design it normally forwards the request, so that **every click is seen** by the redirect service." },
+        { "title": "Cheap checks first", "actor": "Redirect service", "body": "Reject anything that is not exactly 7 base62 characters before touching any data store. Scanners probing random paths never cost a cache or database lookup." },
+        { "title": "Cache lookup", "actor": "Redis", "body": "`GET aZ3kQ9x`. With a 95% hit ratio this answers in about a millisecond inside the data center, and the redirect is nearly done." },
+        { "title": "Miss: read the store", "actor": "Link store", "body": "A single-key read by partition key, typically a few milliseconds. The service writes the result back to Redis with a TTL. An unknown code is cached briefly as *not found*, so repeated bad guesses stay cheap." },
+        { "title": "Answer with a redirect", "actor": "Redirect service", "body": "Reply `302 Found` with `Location` set to the target. The response is small and has no body." },
+        { "title": "Record the click, afterwards", "actor": "Click log", "body": "The service appends `{ code, time, region }` to Kafka *after* deciding the response, through a buffered producer. If the log is slow or down, drop or buffer the event. **Never make the visitor wait for analytics.**" }
       ]
+    },
+    {
+      "type": "section",
+      "heading": "Generating short IDs",
+      "body": [
+        "Seven base62 characters give 62^7, about 3.5 trillion codes, against 6 billion links: roughly 0.17% occupancy. The open question is *how* to hand out codes so that two links never share one. Four common answers:"
+      ]
+    },
+    {
+      "type": "tradeoffs",
+      "heading": "ID generation strategies",
+      "options": ["Hash and truncate", "Random with check", "Block counter + scramble", "Snowflake-style"],
+      "dimensions": [
+        { "name": "Collisions", "values": ["Certain eventually: the first appears after about 2 million links (birthday bound) and needs a rule", "Same odds as hashing, but each one is detected by a conditional write and retried (about 0.17% of writes at the end)", "None by construction", "None while worker IDs are unique and clocks do not run backwards"] },
+        { "name": "Coordination", "values": ["None", "None: the store's conditional write is the check", "One atomic increment per block of 1,000 IDs, so about one every 26 seconds across the fleet at our write rate", "A unique worker ID per node, assigned once"] },
+        { "name": "Predictability", "values": ["Not enumerable, but the same URL always gets the same code", "Not enumerable", "**Enumerable** unless the counter is scrambled", "Time-ordered: reveals creation time and is guessable within a millisecond"] },
+        { "name": "Code length", "values": ["7", "7", "7", "About 10 to 11 base62 characters for a 64-bit ID"] },
+        { "name": "Operational cost", "values": ["Lowest", "Low", "A small counter service to run and back up", "Worker-ID assignment and clock synchronization"] }
+      ],
+      "verdict": "Use a **block-allocated counter with a scramble step**: no collisions, almost no coordination, 7 characters, and codes that cannot be walked in order. Random IDs with a conditional write are the simplest acceptable alternative at this scale. Snowflake-style IDs earn their keep when you need time-ordered 64-bit IDs and have many writers, which we do not."
+    },
+    {
+      "type": "code",
+      "language": "python",
+      "code": "import hashlib\n\nALPHABET = \"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\"\nLENGTH = 7\nSPACE = 62 ** LENGTH  # 3,521,614,606,208 possible codes\nHALF = 21  # two 21-bit halves = 42 bits; 2**42 is just above SPACE\nMASK = (1 << HALF) - 1\nSECRET = b\"rotate-me\"  # a real key lives in config, not source\n\n\ndef _round(x: int, i: int) -> int:\n    digest = hashlib.sha256(SECRET + bytes([i]) + x.to_bytes(4, \"big\")).digest()\n    return int.from_bytes(digest[:4], \"big\") & MASK\n\n\ndef _feistel(n: int) -> int:\n    left, right = n >> HALF, n & MASK\n    for i in range(4):\n        left, right = right, left ^ _round(right, i)\n    return (left << HALF) | right\n\n\ndef scramble(n: int) -> int:\n    \"\"\"Map counter value n (0 <= n < SPACE) to a unique, unpredictable number.\"\"\"\n    n = _feistel(n)\n    while n >= SPACE:  # cycle-walk: retry until the result is a valid code\n        n = _feistel(n)\n    return n\n\n\ndef encode(n: int) -> str:\n    n = scramble(n)\n    chars = []\n    for _ in range(LENGTH):\n        n, rem = divmod(n, 62)\n        chars.append(ALPHABET[rem])\n    return \"\".join(reversed(chars))",
+      "caption": "Counter value to code. A Feistel network is a keyed one-to-one mapping, so distinct counters always give distinct codes. Cycle-walking squeezes its 42-bit output range into the 62^7 codes. Consecutive counters (0, 1, 2, ...) give unrelated-looking codes."
     },
     {
       "type": "callout",
       "tone": "pitfall",
-      "title": "301 or 302?",
-      "body": "A `301` is cached by browsers forever, so you lose the click events and cannot change the target. Prefer `302` unless you truly never need either."
+      "title": "Sequential codes leak and invite scraping",
+      "body": "A plain counter in base62 makes `aZ3kQ9x` and `aZ3kQ9y` neighbors. Anyone can crawl every link ever made, including ones shared privately, and read your daily volume from two codes a day apart. An unguessable code is **not an access control**, but it removes the easiest attack."
     },
     {
-      "type": "callout",
-      "tone": "interview",
-      "body": "State your **assumptions out loud** and do the arithmetic before reaching for sharding. Interviewers reward a number that drives a decision."
+      "type": "section",
+      "heading": "Scaling the read path",
+      "body": [
+        "Links never change, which makes this the friendliest data a cache can hold. There is no invalidation problem, only a size and a hit-ratio problem. Layer the caches from the visitor inward:",
+        {
+          "list": [
+            "**CDN or edge.** Optional and short-lived. Even a 60 second TTL on hot links absorbs a viral spike, at the cost of clicks you must count from edge logs",
+            "**In-process cache.** Each redirect instance keeps its few thousand hottest codes for a few seconds, with no network hop",
+            "**Redis cluster.** The main cache. Keys spread over shards by hash. Redis Cluster uses 16,384 fixed hash slots, a close relative of consistent hashing, so adding a shard moves only some slots. Set a memory limit and an eviction policy such as `allkeys-lru`, so the least recently used links leave first",
+            "**Key-value store.** The durable layer. Partition by a hash of the code so load spreads evenly, and replicate across zones for availability"
+          ]
+        },
+        "Three failure modes show up in production, and each has a cheap answer:",
+        {
+          "list": [
+            "**A hot key.** One viral link lands on a single Redis shard however large the cluster. Serve it from the in-process cache and the edge, or keep several copies under suffixed keys",
+            "**A stampede.** When a hot entry expires, hundreds of requests miss together. Make concurrent misses for one code share a single store read (often called single-flight), and add random jitter to TTLs so entries do not expire in step",
+            "**Negative lookups.** Random guesses almost never exist: at 0.17% occupancy, 99.8% miss. Cache *not found* for a short time and rate-limit the sources, or the store absorbs every probe"
+          ]
+        }
+      ]
     },
     {
       "type": "callout",
       "tone": "insight",
-      "body": "Read-heavy and *immutable* data is the easiest thing to cache: once an ID maps to a URL it never changes."
+      "title": "Immutability is the design's best friend",
+      "body": "Because a code never changes meaning, any copy anywhere (browser, edge, Redis, memory) is correct for as long as it lives. The only cost of staleness is a **takedown** that arrives late. That is why takedowns need a purge path to every layer, and why a short TTL beats an infinite one."
+    },
+    {
+      "type": "section",
+      "heading": "Analytics without slowing redirects",
+      "body": [
+        "Counting clicks is a write on a path that is meant to be almost write-free. Incrementing a counter row in the store on every redirect would add a database write to every click, and a viral link would turn one row into a hot spot. Instead, separate **recording** from **counting**:",
+        {
+          "list": [
+            "The redirect service appends a small event to a log (Kafka, for example) through an asynchronous, buffered producer, and never waits for the acknowledgement",
+            "A consumer reads the log in batches and aggregates by code and time bucket, such as per minute, then writes a few counts instead of millions of rows",
+            "The log delivers events at least once, so a count can be slightly high after a retry. For click counts that is an acceptable error. Exact billing would need de-duplication by event ID",
+            "If the log or the consumer falls behind, redirects keep working and the dashboard lags. That is the correct failure direction"
+          ],
+          "ordered": true
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "Abuse and security",
+      "body": [
+        "A shortener hides where a link goes, so it is a favorite tool for phishing. Plan for abuse from the start, and keep the controls out of the redirect hot path where you can.",
+        {
+          "list": [
+            "**Validate on create.** Accept only `http` and `https`. Reject `javascript:` and `file:` schemes and any URL that resolves to a private address, especially if you ever fetch the target to read its title",
+            "**Check reputation.** Query a URL reputation service when a link is created and rescan old links in the background",
+            "**Rate-limit creation** per API key and per IP, since writes are cheap to flood",
+            "**Support takedown.** Mark the link as blocked in the store, purge it from Redis and the edge, and show a warning page instead of the redirect. This only works because redirects are `302`",
+            "**Do not rely on obscurity.** Unguessable codes slow scraping. They do not make a private link private"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "interview",
+      "title": "How to run this in an interview",
+      "body": "Say your assumptions and do the arithmetic **before** you draw anything. Build the single-database version first and name its failures, then add one component per failure. When you pick between options, state the dimension that decided it, as the ID comparison above does. An evolving design with reasons beats a finished diagram with none."
     },
     {
       "type": "glossary",
       "heading": "Terms used here",
       "terms": [
-        { "term": "base62", "definition": "An encoding of numbers using `0-9`, `a-z` and `A-Z`.", "why": "Seven characters cover over three trillion IDs." },
-        { "term": "Cache hit ratio", "definition": "The share of requests answered from the cache without touching the store.", "why": "It sets how much load the store ever sees." },
-        { "term": "Key-value store", "definition": "A database that maps an opaque key to a value.", "why": "Link lookups are always by ID, so no joins are needed." }
+        { "term": "base62", "definition": "A way of writing numbers with 62 symbols: `0-9`, `a-z` and `A-Z`.", "why": "Seven characters cover about 3.5 trillion codes, and the alphabet is safe in a URL path." },
+        { "term": "Key-value store", "definition": "A database that maps a key to a value and is built to scale by spreading keys across many nodes. DynamoDB and Cassandra are examples.", "why": "Every lookup is by code, so we need no joins. We get replication, partitioning and conditional writes for free." },
+        { "term": "Redis", "definition": "An in-memory data store used as a cache, with optional replication, clustering and configurable eviction.", "why": "It answers repeat lookups in about a millisecond and keeps the store at hundreds of reads a second instead of thousands." },
+        { "term": "Cache-aside", "definition": "A pattern where the application checks the cache first, reads the database on a miss, then fills the cache itself.", "why": "It is how the redirect service uses Redis. A cache failure then costs speed, not correctness." },
+        { "term": "CDN", "definition": "A network of servers placed close to users that terminates connections and can cache responses.", "why": "It cuts round-trip time for far-away visitors and absorbs floods before they reach our service." },
+        { "term": "301 vs 302", "definition": "HTTP redirect codes. 301 means permanently moved and is cached freely by browsers. 302 means temporarily moved and is not reused without explicit caching headers.", "why": "The choice decides whether clicks can be counted and whether a link can be changed or taken down." },
+        { "term": "Hot key", "definition": "A single key that receives a disproportionate share of traffic.", "why": "It can overload one shard while the rest of the cluster idles, so viral links need an extra caching layer." },
+        { "term": "Consistent hashing", "definition": "A way to assign keys to nodes so that adding or removing a node moves only a small fraction of keys, not nearly all of them as `hash mod N` would.", "why": "It lets the cache and the store grow without re-shuffling the data. Cassandra's token ring and Redis Cluster's hash slots are both variants of the idea." },
+        { "term": "Snowflake-style ID", "definition": "A 64-bit ID built from a timestamp, a worker ID and a per-millisecond sequence number, so each node can generate unique IDs without talking to the others.", "why": "It is the main alternative to a central counter, but it makes longer, time-ordered codes." },
+        { "term": "Kafka", "definition": "A distributed, append-only commit log. Producers append events, and consumers read them at their own pace.", "why": "It decouples recording a click from counting it, so analytics can lag or fail without touching redirects." }
       ]
     },
     {
       "type": "references",
+      "heading": "Further reading",
       "items": [
-        { "title": "Designing Data-Intensive Applications", "url": "https://dataintensive.net/", "note": "Chapters on partitioning and replication explain the scaling steps." },
-        { "title": "Bitly engineering blog", "url": "https://word.bitly.com/", "note": "Production notes from a large link shortener." }
+        { "title": "Sharding & IDs at Instagram", "url": "https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c", "note": "A real ID scheme: timestamp, shard ID and sequence packed into 64 bits. Compare it with the Snowflake-style option." },
+        { "title": "twitter-archive/snowflake", "url": "https://github.com/twitter-archive/snowflake", "note": "The archived Snowflake project, a network service that generates unique 64-bit IDs without coordination between nodes. The README explains the design." },
+        { "title": "MDN: Redirections in HTTP", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Redirections", "note": "Permanent versus temporary redirects, and how caching affects each." },
+        { "title": "MDN: 302 Found", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/302", "note": "What the status means and when it may be cached." },
+        { "title": "RFC 9110, section on redirection (3xx)", "url": "https://www.rfc-editor.org/rfc/rfc9110.html#name-redirection-3xx", "note": "The normative definition of 301, 302, 307 and 308 for when you need the exact rules." },
+        { "title": "Redis: key eviction", "url": "https://redis.io/docs/latest/develop/reference/eviction/", "note": "How `maxmemory` and policies such as `allkeys-lru` decide what to drop from a cache." },
+        { "title": "DynamoDB: partition key design", "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html", "note": "Why a high-cardinality key spreads load, and how hot partitions arise." },
+        { "title": "Dynamo: Amazon's Highly Available Key-value Store", "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf", "note": "The paper behind many key-value stores. Read the sections on consistent hashing and replication." },
+        { "title": "Apache Kafka: introduction", "url": "https://kafka.apache.org/intro/", "note": "Events, topics, partitions and consumers, the vocabulary of the click log." },
+        { "title": "Designing Data-Intensive Applications", "url": "https://dataintensive.net/", "note": "The book behind this style of reasoning. The chapters on partitioning and replication generalize this design." }
       ]
     }
   ]

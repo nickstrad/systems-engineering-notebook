@@ -7,7 +7,7 @@ import type { DiagramBlock, DiagramNode, NodeKind } from './types';
 // placement without a layout engine.
 
 const NODE_W = 220;
-const GAP_X = 96;
+const GAP_X = 120;
 const GAP_Y = 76;
 const MARGIN_X = 36;
 const MARGIN_TOP = 52;
@@ -18,7 +18,7 @@ const LINE_NAME = 17;
 const LINE_SMALL = 15;
 const PERSON_HEAD = 30;
 const CYLINDER_CAP = 9;
-const MIN_SVG_WIDTH = 900;
+const MIN_SVG_WIDTH = 800;
 
 const KIND_LABEL: Record<NodeKind, string> = {
   person: 'Person',
