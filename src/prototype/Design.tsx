@@ -1,11 +1,9 @@
-import { useState } from "react";
 import type { ViewProps } from "./Study";
-import { FencingTimeline } from "./fencing";
+import { WidgetBlock } from "./Widgets";
+import { writeCapacity, writeOrder } from "./widget-fixtures";
 import { Action, Heading, Panel, readForm } from "./ui";
 
 export function Design({ session, change }: ViewProps) {
-  const [workers, setWorkers] = useState(4);
-  const [newerWrite, setNewerWrite] = useState(true);
   const version = session.revisions.length;
   const accepted = session.revisions[version - 1];
   return <>
@@ -14,24 +12,11 @@ export function Design({ session, change }: ViewProps) {
       <div className="topology" aria-label="Coordinator grants tokens to workers. Workers write to the destination.">
         <span>Coordinator</span><span aria-hidden="true">→</span><span>Workers</span><span aria-hidden="true">→</span><span>Destination</span>
       </div>
-      <label><span>Workers · <output>{workers}</output></span>
-        <input type="range" min={1} max={16} value={workers} onChange={(event) => setWorkers(Number(event.target.value))} />
-      </label>
-      <p>Illustrative: {workers * 250} writes/s at 250 writes/s per worker, before retries.</p>
       <Action to="/items/proposal">Review a revision</Action>
     </Panel>
-    <Panel title="Explore the write order">
-      <label>What happens before A’s delayed write?<select
-        value={newerWrite ? "accepted" : "granted"} onChange={(event) => setNewerWrite(event.target.value === "accepted")}>
-        <option value="accepted">Destination accepts B’s write</option>
-        <option value="granted">Coordinator grants B a token</option>
-      </select></label>
-      <FencingTimeline newerWrite={newerWrite} />
-      <p role="status">{newerWrite
-        ? "Fenced destination rejects A: it recorded token 2."
-        : "Fenced destination can accept A: its highest accepted token is still 1."}</p>
-      <a href="#/items/properties">Inspect the safety property</a>
-    </Panel>
+    <WidgetBlock widget={writeOrder} id="design-order" session={session} change={change} />
+    <WidgetBlock widget={writeCapacity} id="design-capacity" session={session} change={change} />
+    <a href="#/items/properties">Inspect the safety property</a>
     <Panel title="Version history">
       {session.revisions.map((revision, index) => <details key={index}>
         <summary>v{index + 1} {index + 1 === version ? "· current" : "· superseded"}</summary>

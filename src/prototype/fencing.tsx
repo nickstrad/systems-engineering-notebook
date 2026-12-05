@@ -1,3 +1,5 @@
+import { EventList } from "./ui";
+
 export const fencingScope = "Once the destination accepts token 2, it rejects later writes carrying token 1. This relies on the destination checking and updating the token atomically with the write.";
 
 export const delayedWrite = {
@@ -19,5 +21,5 @@ export const delayedWrite = {
 
 export function FencingTimeline({ newerWrite }: { newerWrite: boolean }) {
   const events = [...delayedWrite.setup, ...(newerWrite ? delayedWrite.applied : delayedWrite.grantOnly)];
-  return <ol className="event-list">{events.map((event) => <li key={event}>{event}</li>)}</ol>;
+  return <EventList events={events} />;
 }

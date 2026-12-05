@@ -112,3 +112,17 @@ dt { font-weight: 700; } dd + dt { margin-top: .55rem; }
 .takeaway { border-top: 1px solid var(--color-rule); padding-block-start: .75rem; }
 .checkbox-row { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
 .checkbox-row input { width: 1rem; min-height: auto; accent-color: var(--color-accent); }
+
+.widget { min-width: 0; border: 1px solid var(--color-rule); padding: clamp(.8rem, 2vw, 1.2rem); background: var(--surface); }
+.widget > * + * { margin-block-start: .7rem; }
+.widget > summary { border: 0; font-family: var(--font-serif); font-size: 1.15rem; }
+.message .widget { margin-top: .8rem; }
+.item-grid > div > .widget { margin-block: 1rem; }
+.widget-result { padding: .6rem .75rem; background: #e4ebdf; }
+.widget-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .5rem; }
+.widget-metrics > div { background: #f0efe4; padding: .5rem .75rem; }
+.widget-metrics dd { font-variant-numeric: tabular-nums; margin-block-start: .15rem; }
+.widget-examples p { margin-top: .4rem; }
+
+.turn h3[tabindex="-1"] { scroll-margin-block-start: .75rem; }
+.turn h3[tabindex="-1"]:focus-visible { outline: 3px solid #b76b28; outline-offset: 3px; }

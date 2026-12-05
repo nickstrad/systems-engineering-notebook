@@ -31,3 +31,7 @@ export function download(name: string, contents: unknown) {
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export function EventList({ events }: { events: readonly string[] }) {
+  return <ol className="event-list">{events.map((event, index) => <li key={index}>{event}</li>)}</ol>;
+}

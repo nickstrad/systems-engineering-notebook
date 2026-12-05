@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { initialExcerpt, itemTabs, reading, type Change, type ItemTab, type Session } from "./session";
-import { delayedWrite, fencingScope, FencingTimeline } from "./fencing";
+import { WidgetBlock } from "./Widgets";
+import { getExampleReply, staleWritePrediction, widgetExamples } from "./widget-fixtures";
 import { Action, go, Heading, Panel, readForm } from "./ui";
 
 export type ViewProps = { session: Session; change: Change };
@@ -47,6 +48,26 @@ export function Conversation({ session, change, itemTab, returnPath }: ViewProps
   const returnTo = returnPath ?? "/workspace/thread";
   const sourceLink = `#/library/source?return=${encodeURIComponent(returnTo)}`;
   const [simulateInterruption, setSimulateInterruption] = useState(false);
+  const replyHeading = useRef<HTMLHeadingElement>(null);
+  const focusNextReply = useRef(false);
+  useEffect(() => {
+    if (focusNextReply.current) {
+      focusNextReply.current = false;
+      replyHeading.current?.focus();
+    }
+  }, [session.messages.length, session.interrupted]);
+
+  function sendQuestion(question: string, preserveDraft = false) {
+    if (!question.trim() || session.interrupted) return;
+    focusNextReply.current = true;
+    change((current) => ({
+      messages: [...current.messages, question.trim()],
+      ...(preserveDraft ? {} : { draft: "" }),
+      interrupted: simulateInterruption,
+    }));
+    setSimulateInterruption(false);
+  }
+
   return <section className="conversation" aria-label="Conversation">
     <h2>When a lease expires</h2>
     <p>Ask a question about the example or follow the reading at your own pace.</p>
@@ -55,51 +76,47 @@ export function Conversation({ session, change, itemTab, returnPath }: ViewProps
       {session.recoveredLinked && session.recoveredSource &&
         <a href={`${sourceLink}&passage=recovered`}>Open attached recovered passage</a>}
     </div>
-    {session.messages.map((message, index) => <div className="turn" key={index}>
-      <div className="message learner"><strong>You</strong><p>{message}</p></div>
-      {session.interrupted && index === session.messages.length - 1
-        ? <div className="message" role="status">The sample response was interrupted. Your question is saved. <button onClick={() => change({ interrupted: false })}>Retry response</button></div>
-        : <div className="message"><strong>Sample answer · fixture</strong>
-          <p>A lease can expire before a previously sent write arrives. If the destination has already accepted B’s newer token, an atomic token check can reject A’s delayed write.</p>
-        </div>}
-    </div>)}
+    {session.messages.map((message, index) => {
+      const reply = getExampleReply(message);
+      const latestHeading = index === session.messages.length - 1 ? replyHeading : undefined;
+      return <div className="turn" key={index}>
+        <div className="message learner"><strong>You</strong><p>{message}</p></div>
+        {session.interrupted && index === session.messages.length - 1
+          ? <div className="message">
+            <h3 ref={latestHeading} tabIndex={-1}>Sample response interrupted</h3>
+            <p>Your question is saved.</p>
+            <button onClick={() => {
+              focusNextReply.current = true;
+              change({ interrupted: false });
+            }}>Retry response</button>
+          </div>
+          : <div className="message"><h3 ref={latestHeading} tabIndex={-1}>Sample answer · fixture</h3>
+            <p>{reply?.answer ?? "A lease can expire before a previously sent write arrives. If the destination has already accepted B’s newer token, an atomic token check can reject A’s delayed write."}</p>
+            {reply?.widgets.map((widget, block) => <WidgetBlock widget={widget}
+              key={block} id={`chat-${index}-${block}`} session={session} change={change} />)}
+          </div>}
+      </div>;
+    })}
     <form onSubmit={(event) => {
       event.preventDefault();
-      if (!session.draft.trim() || session.interrupted) return;
-      change((current) => ({
-        messages: [...current.messages, current.draft.trim()], draft: "", interrupted: simulateInterruption,
-      }));
-      setSimulateInterruption(false);
+      sendQuestion(session.draft);
     }}>
       <label>Your question<textarea value={session.draft} onChange={(event) => change({ draft: event.target.value })} rows={2} required /></label>
       <div className="actions">
         <button className="primary" disabled={session.interrupted}>Send sample turn</button>
-        {!session.messages.length && <button type="button" onClick={() => change({ draft: "What can happen to an already-sent write when a lease expires?" })}>Use example question</button>}
+        {!session.messages.length && !session.draft && <button type="button" onClick={() => change({ draft: "What can happen to an already-sent write when a lease expires?" })}>Use example question</button>}
         {!session.linkedSource && <a href={sourceLink}>Choose a source</a>}
       </div>
       <label className="checkbox-row"><input type="checkbox" checked={simulateInterruption}
         onChange={(event) => setSimulateInterruption(event.target.checked)} /> Simulate an interrupted answer</label>
     </form>
-    <details className="practice" open={session.practiceOpen} onToggle={(event) => {
-      const open = event.currentTarget.open;
-      if (open !== session.practiceOpen) change({ practiceOpen: open });
-    }}>
-      <summary>Try an optional reasoning exercise</summary>
-      <h3>A delayed write</h3>
-      <FencingTimeline newerWrite />
-      <p><strong>{delayedWrite.question}</strong></p>
-      <label>Your prediction (optional)<textarea value={session.prediction}
-        onChange={(event) => change({ prediction: event.target.value })} rows={2} /></label>
-      <details><summary>Reveal a hint</summary><p>Compare what the worker checked before sending with what the destination can check when the write arrives.</p></details>
-      <details><summary>Reveal reference reasoning</summary>
-        <p>With only a worker-side lease check, the destination can apply A’s write. With destination-side fencing, the destination rejects it as soon as it compares token 1 with its recorded token 2.</p>
-        <p>{fencingScope}</p>
-      </details>
-      <details><summary>Try a transfer question</summary>
-        <p>Now B has a newer token but has yet to write. Can the destination still apply A’s delayed write?</p>
-        <details><summary>Reveal transfer reasoning</summary><p>Yes, if the destination’s highest accepted token is still 1 and it has no other check. Issuing a grant and enforcing it at the destination are separate events.</p></details>
-      </details>
+    <details className="widget-examples">
+      <summary>Send a widget example</summary>
+      <div className="actions">{widgetExamples.map((example) =>
+        <button key={example.label} disabled={session.interrupted} onClick={() => sendQuestion(example.question, true)}>{example.label}</button>)}</div>
+      <p>Each example sends a preset question and keeps your draft.</p>
     </details>
+    <WidgetBlock widget={staleWritePrediction} id="study-practice" session={session} change={change} />
     <Takeaway session={session} change={change} itemTab={itemTab} />
     {!itemTab && <Action to={session.item ? "/items/discuss" : "/items/create"}>{session.item ? "Open linked item" : "Create engineering item"}</Action>}
   </section>;

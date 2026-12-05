@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { delayedWrite } from "./fencing";
+import type { WidgetProgress } from "./widget-fixtures";
 
 export const itemTabs = ["discuss", "design", "properties", "experiments", "build", "synthesis"] as const;
 export type ItemTab = (typeof itemTabs)[number];
@@ -24,8 +25,7 @@ const initialSession = {
   linkedSource: true,
   recoveredSource: null as string | null,
   recoveredLinked: false,
-  prediction: "",
-  practiceOpen: false,
+  widgets: {} as Record<string, WidgetProgress>,
   note: "",
   noteDraft: "",
   readingStatus: "Reading",
@@ -53,10 +53,15 @@ export function useSession() {
     try {
       const saved = localStorage.getItem(storageKey);
       if (!saved) return initialSession;
-      const { sourceText, ...previous } = JSON.parse(saved) as Partial<Session> & { sourceText?: string };
+      const { sourceText, prediction, practiceOpen, ...previous } = JSON.parse(saved) as Partial<Session> & {
+        sourceText?: string;
+        prediction?: string;
+        practiceOpen?: boolean;
+      };
       return {
         ...initialSession,
         recoveredSource: sourceText && sourceText !== initialExcerpt ? sourceText : null,
+        widgets: { "study-practice": { open: practiceOpen, prediction } },
         ...previous,
       };
     } catch {

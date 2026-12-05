@@ -26,6 +26,12 @@ Astra reviewed the implemented journeys and flow documents from the perspective 
 
 During review, ask whether the learner can explain the mechanism, state the assumption that limits the guarantee, and propose a case that could falsify it. Use a study-only session to check that this practice feels worthwhile without promoting the reading into an item.
 
+## AI-configured widget prototype
+
+In Discussion, open **Send a widget example**. The examples replay fixture replies that use the same renderer as the Design view. Widget interactions are saved separately for each chat block or artifact instance. Compare grant-only and accepted-write histories, find the worker count where accepted throughput plateaus, or submit a prediction and reveal hints when ready. The unsupported simulator example shows how the answer stays readable with a text summary.
+
+Astra’s component review found four issues. Example actions now keep the learner’s chat draft. Sending or retrying moves keyboard focus to the new reply so the next Tab can enter its controls. The worker slider has a direct accessible label. The estimator distinguishes spare capacity from saturation and exposes both offered load and estimated accepted throughput.
+
 ## Responsive acceptance
 
 Use CSS viewport sizes as layout test cases. The exact viewport varies with browser chrome, zoom, orientation and display scaling.
