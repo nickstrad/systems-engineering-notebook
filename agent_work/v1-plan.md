@@ -13,6 +13,10 @@ Source of truth for decisions, slice acceptance, and review status. The [deliver
 | 2026-12-05 | R0 committed as 0ffc2dc. R1 started with Sol on the durable Local workspace. |
 | 2026-12-05 | Disposable Docker probe passed authenticated PostgreSQL SQL and byte-identical SeaweedFS S3 PUT/GET over loopback. Application adapters remain R3. |
 | 2026-12-05 | R1 reviewed clean after upload replay/version/disclosure changes. Build, nine unit/property tests and four Playwright tests independently passed. Gateway is buffered; no live provider calls were made. |
+| 2026-12-05 | R1 committed as 5e00146. R2 started with Sol on the versioned investigation and evidence journey. |
+| 2026-12-05 | Astra separated owner access (R3) and Docker persistence (R4) so both boundaries can be reviewed and verified independently. |
+| 2026-12-05 | R2 review identified brief criteria as a missing gate scope and stale editor bases after refetch. Sol is applying both before acceptance. |
+| 2026-12-05 | R2 reviewed clean after startup, brief pin, stale-draft and test locator fixes. Astra independently passed production build, 12 unit/property tests and five browser tests. |
 
 ## 1. Goal
 
@@ -42,7 +46,8 @@ Deliver a local V1 for reading, asking questions, practicing systems reasoning a
 | Built | Responsive Vite walkthroughs and typed fake widget descriptions | Existing prototype through `7b2cbdf`. |
 | Built | R0 durable workspace | `0ffc2dc`, reviewed and verified with disposable SQLite. |
 | Built | R1 reading and Q&A | Cited turns, optional widgets, retry, and takeaways. Answers are buffered in this V1. |
-| Next | R2 engineering investigation, R3 owner access and Docker verification | Sequential reviewed commits. |
+| Built | R2 engineering investigation | Reviewed design history, exact run and gate scope, durable synthesis, pause/resume. |
+| Next | R3 owner access, R4 Docker persistence | Sequential reviewed commits recommended by Astra. |
 | Deferred | Hosted deployment and full historical import | Validate the local V1 first. |
 
 ## 9. APIs and contracts
@@ -52,7 +57,8 @@ Deliver a local V1 for reading, asking questions, practicing systems reasoning a
 | R0 | Workspace procedures list, create and read durable conversations. Unknown IDs return a typed missing result. Repository, typed config and test harness establish the local boundary. |
 | R1 | Authorized app-selected text references are the only excerpts sent for a reading turn. A chat provider returns a typed answer through the same abstraction in fixture and gateway modes. The supplied request and its retry share durable identity. Widgets have bounded fields and a text fallback. |
 | R2 | Reviewed updates reject stale base revisions. Brief export pins the specification. Import and gate evaluation identify the exact evidence revision and linked implementation. Learner-authored synthesis has its own lifecycle. |
-| R3 | All private routes are session-gated outside offline fixtures. Public signup is closed. Docker PostgreSQL and SeaweedFS have verified local behavior or documented fallback. |
+| R3 | All private routes require the provisioned owner session, including fixture tests. Public sign-up is closed. Test through the same auth gate with disposable SQLite. |
+| R4 | SQLite/filesystem and Docker PostgreSQL/SeaweedFS use the same domain contracts. PostgreSQL preserves sequence and CAS semantics. The blob adapter proves exact replay/conflict under concurrency. |
 
 ## 10. Work breakdown
 
@@ -63,7 +69,8 @@ Deliver a local V1 for reading, asking questions, practicing systems reasoning a
 | R0 | Durable workspace, SQLite and deterministic browser harness. | Opus medium / Sol medium | Opus high / Astra high | Build passes. Playwright creates, lists and reopens a durable conversation from a second browser context. Repository tests cover migration and persistence. |
 | R1 | Reading upload or paste, explicit source selection, cited Q&A, validated widgets, failure/retry and takeaway. | Opus medium / Sol medium | Opus high / Astra high | Playwright runs a reading session and reopens a cited passage. Tests exercise reply shape and retry behavior with canned data. AI Gateway is available for explicit manual use. |
 | R2 | Engineering item, versioned review, pinned brief, manual evidence and project link, synthesis. | Opus medium / Sol medium | Opus high / Astra high | Playwright follows the full investigation and reloads it. Tests exercise stale writes, duplicate or unresolved evidence and exact revisions. |
-| R3 | Owner auth, route enforcement, Docker service adapters and full local verification. | Opus medium / Sol medium | Opus high / Astra high | Authenticated Playwright with SQLite exercises protected routes and resumes work. Run Docker adapter smoke tests or demonstrate the documented fallback. Check phone and desktop widths. |
+| R3 | Owner auth, provisioning and route enforcement. | Opus medium / Sol medium | Opus high / Astra high | Authenticated Playwright with SQLite exercises denial, closed signup, sign-in, core flows, and sign-out. Check phone and desktop widths. |
+| R4 | Docker-backed PostgreSQL and SeaweedFS, same service contracts. | Opus medium / Sol medium | Opus high / Astra high | Run real local adapter checks under Docker for authenticated workspace, persisted blob citation, and restart. Exercise retry/atomicity across adapters, or record the exact blocker and validate SQLite/filesystem fallback. |
 
 ### 10c. Working protocol
 

@@ -4,6 +4,7 @@ import { loadServerConfig } from "./config.ts";
 import { openConversationRepository } from "./conversations.ts";
 import { createDiscussionRepository } from "./discussions.ts";
 import { createDiscussionService } from "./discussion-service.ts";
+import { createInvestigationStore } from "./investigation-store.ts";
 import { createAnswerModel } from "./model.ts";
 import { localReadingBlobs, maxReadingBytes } from "./readings.ts";
 import { appRouter } from "./router.ts";
@@ -18,10 +19,11 @@ export function workspaceServer(): Plugin {
     httpServer?.once("close", close);
     const discussion = createDiscussionService(repository, createDiscussionRepository(database),
       localReadingBlobs(env.blobRoot), createAnswerModel(env.model), env.model);
+    const investigations = createInvestigationStore(database, repository);
     const handleRequest = createHTTPHandler({
       basePath: apiBasePath,
       router: appRouter,
-      createContext: () => ({ conversations: repository, discussion }),
+      createContext: () => ({ conversations: repository, discussion, investigations }),
       maxBodySize: maxReadingBytes * 7,
     });
     middlewares.use((request, response, next) => {

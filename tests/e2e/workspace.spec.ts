@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("a learner creates and resumes a conversation across browser contexts", async ({ page, browser }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Open local workspace" }).click();
-  await expect(page.getByText("No conversations yet.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Saved conversations" })).toBeVisible();
   await page.getByLabel("Title").fill("Failure detection notes");
   await page.getByRole("button", { name: "Create conversation" }).click();
   await expect(page.getByRole("heading", { name: "Failure detection notes" })).toBeVisible();

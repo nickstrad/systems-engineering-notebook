@@ -148,3 +148,8 @@ dt { font-weight: 700; } dd + dt { margin-top: .55rem; }
 @media (min-width: 64rem) {
   .discussion-layout { grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); }
 }
+
+.item-lifecycle { margin-block-start: .75rem; }
+.item-artifacts { min-inline-size: 0; max-width: 68rem; }
+.item-artifacts .form { max-width: 58rem; }
+.manifest-example { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem; background: #f0efe4; margin-block: .7rem; }

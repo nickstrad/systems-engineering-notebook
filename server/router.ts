@@ -3,9 +3,11 @@ import { z } from "zod";
 import { conversationId, conversationTitle, type ConversationRepository } from "./conversations.ts";
 
 import type { DiscussionService } from "./discussion-service.ts";
+import { investigationCommand, itemInput } from "./investigation.ts";
+import type { InvestigationStore } from "./investigation-store.ts";
 import { maxReadingBytes } from "./readings.ts";
 
-const trpc = initTRPC.context<{ conversations: ConversationRepository; discussion?: DiscussionService }>().create();
+const trpc = initTRPC.context<{ conversations: ConversationRepository; discussion?: DiscussionService; investigations?: InvestigationStore }>().create();
 const conversationInput = z.object({ conversationId });
 const readingId = z.uuid();
 const discussion = trpc.procedure.use(({ ctx, next }) => {
@@ -13,7 +15,22 @@ const discussion = trpc.procedure.use(({ ctx, next }) => {
   return next({ ctx: { discussion: ctx.discussion } });
 });
 
+const investigations = trpc.procedure.use(({ ctx, next }) => {
+  if (!ctx.investigations) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+  return next({ ctx: { investigations: ctx.investigations } });
+});
+const revision = z.number().int().positive();
+
 export const appRouter = trpc.router({
+  investigations: trpc.router({
+    get: investigations.input(conversationInput).query(({ ctx, input }) => ctx.investigations.get(input.conversationId)),
+    create: investigations.input(conversationInput.extend({ item: itemInput })).mutation(({ ctx, input }) =>
+      ctx.investigations.create(input.conversationId, input.item)),
+    transition: investigations.input(conversationInput.extend({ revision, command: investigationCommand })).mutation(({ ctx, input }) =>
+      ctx.investigations.apply(input.conversationId, input.revision, input.command)),
+    exportBrief: investigations.input(conversationInput.extend({ version: revision })).query(({ ctx, input }) =>
+      ctx.investigations.exportBrief(input.conversationId, input.version)),
+  }),
   discussion: trpc.router({
     thread: discussion.input(conversationInput).query(({ ctx, input }) => ctx.discussion.thread(input.conversationId)),
     addReading: discussion.input(conversationInput.extend({

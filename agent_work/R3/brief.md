@@ -1,7 +1,7 @@
-# R3 · Owner access and local release
+# R3 · Owner access
 
-Sol builds. Astra reviews. The controlling agent commits.
+Sol builds. Astra reviews. The controlling agent commits. Docker app adapters are R4.
 
-Provision one Better Auth email/password account with an explicit local onboarding path. Deny public registration and require its session for workspace API, model and source access. Exercise the SQLite path in Playwright with a fresh store, fixed fake credentials and deterministic AI. Use Docker PostgreSQL and SeaweedFS for the development parity path if repository/adapter contracts can be verified. Keep the SQLite/filesystem alternative configurable.
+Provision one Better Auth email/password account through an explicit local bootstrap. Use Better Auth's own password handling. Configure runtime to refuse public registration. Require the owner session before every workspace request or model call. Gate the client, preserve the intended destination after sign-in, and clear cached private data on sign-out. Document environment configuration without real credentials.
 
-Verify signed-out denial and sign-in/resume/sign-out, the main journeys at representative phone and desktop widths, and private data across fresh browser contexts. Run service contract checks through the local Docker endpoints when available and record any unverified path.
+Playwright uses the real auth boundary with temporary SQLite, fake credentials and deterministic AI. Check denied direct reads, closed public signup, bad and good login, reload, sign-out, and the existing work in additional authenticated browser contexts. Check representative phone and desktop layouts. Does not send real API requests to the model provider.

@@ -11,3 +11,7 @@ A disposable loopback probe passed for cached `chrislusf/seaweedfs:4.54` and `po
 ## Playwright storage
 
 Use `npm run test:e2e` for the disposable on-disk SQLite path. The wrapper injects `LAB_TEST_DB_PATH`; direct Playwright defaults to in-memory SQLite. Test mode disregards the developer `LAB_DB_PATH`, dotenv files, and gateway credentials. R0 verified both forms independently and reproduced isolation with an unusable developer database path. Node 22.13 or newer in the 22.x series provides unflagged `node:sqlite`.
+
+## Reading and chat
+
+Text and Markdown are retained as immutable blobs. A reading retry reuses the same client ID and succeeds only for the same content and metadata. The conversation validates cited passage IDs against the passages actually passed to its provider. A failed turn is kept and retried under the same ID with a new attempt. Versioned answers safely omit invalid widgets or show a text summary when one is supplied. The gateway adapter is buffered and opt-in. Tests exercised the fixture provider and made no external calls.

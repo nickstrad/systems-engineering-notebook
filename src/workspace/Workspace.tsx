@@ -3,6 +3,7 @@ import { useRef, type FormEvent } from "react";
 import { Action, go, Heading, Panel, readForm } from "../prototype/ui";
 import { useTRPC } from "./api";
 import { Discussion } from "./Discussion";
+import { Investigation, InvestigationLink } from "./Investigation";
 
 export const localWorkspacePath = "/local/workspace";
 
@@ -77,13 +78,15 @@ function useLocalConversation(id: string) {
   }));
 }
 
-type ReadingLocation = { reading?: string; passage?: string };
+type ConversationLocation = { reading?: string; passage?: string; item?: string };
 
-function ConversationView({ conversation, reading, passage }: ReadingLocation & {
+function ConversationView({ conversation, reading, passage, item }: ConversationLocation & {
   conversation: ReturnType<typeof useLocalConversation>;
 }) {
   const code = conversation.error?.data?.code;
   const missing = code === "NOT_FOUND" || code === "BAD_REQUEST";
+  if (conversation.data && item) return <Investigation conversationId={conversation.data.id}
+    path={threadPath(conversation.data.id)} title={conversation.data.title} view={item} />;
   return <>
     <div className="actions"><a href={`#${localWorkspacePath}`}>All conversations</a></div>
     {conversation.isPending && <Heading title="Loading conversation…" />}
@@ -94,12 +97,13 @@ function ConversationView({ conversation, reading, passage }: ReadingLocation & 
     </>}
     {conversation.data && <>
       <Heading title={conversation.data.title} />
+      <InvestigationLink conversationId={conversation.data.id} path={threadPath(conversation.data.id)} />
       <Discussion key={conversation.data.id} conversationId={conversation.data.id}
         path={threadPath(conversation.data.id)} reading={reading} passage={passage} />
     </>}
   </>;
 }
 
-export function LocalConversation({ id, ...readingLocation }: { id: string } & ReadingLocation) {
+export function LocalConversation({ id, ...readingLocation }: { id: string } & ConversationLocation) {
   return <ConversationView conversation={useLocalConversation(id)} {...readingLocation} />;
 }

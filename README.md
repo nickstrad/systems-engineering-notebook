@@ -21,7 +21,9 @@ npm ci
 npm run dev
 ```
 
-Open [127.0.0.1:5173](http://127.0.0.1:5173). **Local workspace** stores conversations, turns and takeaways in `.data/workspace.sqlite`. Add readings by pasting text or uploading a UTF-8 text or Markdown file up to 64 KiB. Select a reading for a grounded question or leave the selection blank for a source-free question. Open citations to inspect the passages. The demo walkthroughs store their changes in the current browser.
+Open [127.0.0.1:5173](http://127.0.0.1:5173). **Local workspace** stores conversations, turns and takeaways in `.data/workspace.sqlite`. Add readings by pasting text or uploading a UTF-8 text or Markdown file up to 64 KiB. Select a reading for a grounded question or leave the selection blank for a source-free question. Open citations to inspect the passages. A conversation can open one engineering item with accepted design history, pinned experiment briefs, reported or illustrative runs, evidence gate reviews and a learner-reviewed synthesis. Project links record a repository and exact commit. Reported runs are manually supplied.
+
+Brief exports contain the saved brief and its exact accepted design version. The SHA-256 in the export is computed over the UTF-8 bytes of `JSON.stringify(content)`. The demo walkthroughs store their changes in the current browser.
 
 Vite serves the workspace API on loopback during development and local preview. Use `npm run build` for the client bundle and `npm run preview` for the local preview.
 
