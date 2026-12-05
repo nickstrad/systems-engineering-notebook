@@ -1,0 +1,315 @@
+[
+  {
+    "id": "metastable-failures-in-the-wild",
+    "title": "Metastable Failures in the Wild",
+    "kind": "paper",
+    "status": "candidate",
+    "score": 99,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      4
+    ],
+    "details": "Huang et al., OSDI 2022",
+    "minutes": "35–55 min; split if needed",
+    "summary": "Reason about failures that persist after the initial trigger disappears; reproduce overload and recovery in a service with goodput metrics.",
+    "source": "https://www.usenix.org/conference/osdi22/presentation/huang-lexiang",
+    "previousScore": 96,
+    "previousRatings": [
+      5,
+      5,
+      4,
+      5,
+      5,
+      5
+    ]
+  },
+  {
+    "id": "dataflow-model",
+    "title": "The Dataflow Model",
+    "kind": "paper",
+    "status": "candidate",
+    "source": "https://research.google/pubs/the-dataflow-model-a-practical-approach-to-balancing-correctness-latency-and-cost-in-massive-scale-unbounded-out-of-order-data-processing/",
+    "author": "Tyler Akidau et al.",
+    "summary": "Separate event time, processing time and when results are emitted for unbounded input.",
+    "decision": "Specify a late-event policy and what downstream consumers can observe.",
+    "ai": "Produce reproducible out-of-order and duplicate event sequences.",
+    "evidence": "Check final window totals against an independent batch result and compare intermediate emissions to the contract.",
+    "minutes": "35–50 min",
+    "focus": "Windowing, triggers and accumulation.",
+    "year": 2015,
+    "score": 99,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      4
+    ]
+  },
+  {
+    "id": "dbsp",
+    "title": "DBSP: Automatic Incremental View Maintenance for Rich Query Languages",
+    "kind": "paper",
+    "status": "candidate",
+    "source": "https://arxiv.org/abs/2203.16684",
+    "author": "Mihai Budiu, Frank McSherry, Leonid Ryzhyk and Val Tannen",
+    "summary": "Express updates as streams and derive incremental query maintenance.",
+    "decision": "Specify delta semantics for deletions and duplicates.",
+    "ai": "Implement incremental join and aggregate examples.",
+    "evidence": "Compare every prefix against a fresh batch recomputation.",
+    "minutes": "40–60 min",
+    "focus": "Read the introductory derivation and one relational example.",
+    "year": 2023,
+    "score": 96,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "elle-inferring-isolation-anomalies-from-experimental-observations",
+    "title": "Elle: Inferring Isolation Anomalies from Experimental Observations",
+    "kind": "paper",
+    "status": "candidate",
+    "score": 96,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      3
+    ],
+    "details": "Kingsbury and Alvaro, PVLDB 2021",
+    "minutes": "35–50 min",
+    "summary": "Learn what a sound external consistency oracle needs; build a small transaction-history checker.",
+    "source": "https://arxiv.org/abs/2003.10554",
+    "previousScore": 92,
+    "previousRatings": [
+      5,
+      5,
+      5,
+      4,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "finding-crash-consistency-bugs-with-bounded-black-box-crash-testing",
+    "title": "Finding Crash-Consistency Bugs with Bounded Black-Box Crash Testing",
+    "kind": "paper",
+    "status": "candidate",
+    "score": 96,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      3
+    ],
+    "details": "Mohan et al., OSDI 2018",
+    "minutes": "40–60 min; split if needed",
+    "summary": "Bound filesystem workloads and crash points; build an independent durability oracle for the storage layer.",
+    "source": "https://www.usenix.org/conference/osdi18/presentation/mohan",
+    "previousScore": 96,
+    "previousRatings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "query-optimizers",
+    "title": "How Good Are Query Optimizers, Really?",
+    "kind": "paper",
+    "status": "candidate",
+    "source": "https://www.vldb.org/pvldb/vol9/p204-leis.pdf",
+    "author": "Viktor Leis et al.",
+    "summary": "A controlled investigation of cardinality estimates, cost models and join enumeration.",
+    "decision": "Identify which optimizer component causes a bad join plan.",
+    "ai": "Generate correlated data and collect plans.",
+    "evidence": "Compare estimated rows against actuals and verify equivalent query results across plans.",
+    "minutes": "40–55 min",
+    "focus": "Experimental design and cardinality results.",
+    "year": 2015,
+    "score": 96,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "tail-at-scale",
+    "title": "The Tail at Scale",
+    "kind": "paper",
+    "status": "candidate",
+    "source": "https://research.google/pubs/the-tail-at-scale/",
+    "author": "Jeffrey Dean and Luiz André Barroso",
+    "summary": "Fan-out amplifies component latency variance. Redundancy can lower latency while increasing work.",
+    "decision": "Decide when to hedge and set a duplicate-work budget.",
+    "ai": "Simulate fan-out with correlated stalls and delayed hedges.",
+    "evidence": "Check p99 and duplicate work against the baseline under steady load and saturation.",
+    "minutes": "20–30 min",
+    "focus": "Fan-out and hedged requests.",
+    "year": 2013,
+    "score": 93,
+    "ratings": [
+      5,
+      5,
+      4,
+      5,
+      4,
+      4
+    ]
+  },
+  {
+    "id": "bbr",
+    "title": "BBR: Congestion-Based Congestion Control",
+    "kind": "paper",
+    "status": "candidate",
+    "source": "https://research.google/pubs/bbr-congestion-based-congestion-control-2/",
+    "author": "Neal Cardwell et al.",
+    "summary": "Understand the original bandwidth-and-RTT model for congestion control.",
+    "decision": "Identify the conditions under which bottleneck probing can mislead.",
+    "ai": "Set up competing flows with controlled RTT and buffer depths.",
+    "evidence": "Measure fairness, goodput and delay with fixed link conditions.",
+    "minutes": "25–35 min",
+    "focus": "Original model and assumptions.",
+    "year": 2016,
+    "score": 92,
+    "ratings": [
+      5,
+      5,
+      4,
+      5,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "dostoevsky-better-space-time-trade-offs-for-lsm-tree-based-key-value-stores-via-adaptive-removal-of-superfluous-merging",
+    "title": "Dostoevsky: Better Space-Time Trade-Offs for LSM-Tree Based Key-Value Stores via Adaptive Removal of Superfluous Merging",
+    "kind": "paper",
+    "status": "candidate",
+    "score": 92,
+    "ratings": [
+      5,
+      5,
+      4,
+      5,
+      4,
+      3
+    ],
+    "details": "Niv Dayan and Stratos Idreos, ACM SIGMOD 2018",
+    "minutes": "35–55 min",
+    "summary": "Recommended by the user via Almog Gavra's LSM-tree tuning reference. Study lazy leveling and adaptive compaction tradeoffs among write, read and space amplification. Lab: compare leveling and tiering under identical point/range-read and write workloads; measure amplification and tail latency.",
+    "source": "https://doi.org/10.1145/3183713.3196927",
+    "previousScore": 90,
+    "previousRatings": [
+      5,
+      5,
+      3,
+      5,
+      5,
+      3
+    ]
+  },
+  {
+    "id": "finding-and-reproducing-heisenbugs-in-concurrent-programs",
+    "title": "Finding and Reproducing Heisenbugs in Concurrent Programs",
+    "kind": "paper",
+    "status": "potential",
+    "score": 91,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      3,
+      2
+    ],
+    "details": "Musuvathi et al., OSDI 2008",
+    "minutes": "35–55 min",
+    "summary": "Systematically explore and replay thread interleavings; distinguish scheduling exploration from input randomization.",
+    "source": "https://www.usenix.org/conference/osdi-08/finding-and-reproducing-heisenbugs-in-concurrent-programs",
+    "previousScore": 91,
+    "previousRatings": [
+      5,
+      5,
+      5,
+      4,
+      4,
+      1
+    ],
+    "reason": "Short-read reserve after the greenfield re-rank. Promote when its specific mechanism is the next study."
+  },
+  {
+    "id": "morsel-parallelism",
+    "title": "Morsel-Driven Parallelism",
+    "kind": "paper",
+    "status": "candidate",
+    "source": "https://db.in.tum.de/~leis/papers/morsels.pdf",
+    "author": "Viktor Leis et al.",
+    "summary": "Understand pipeline scheduling, workload skew and NUMA locality.",
+    "decision": "Pick a work-unit size and locality policy.",
+    "ai": "Simulate fixed partitions and worker-pulled morsels with skew.",
+    "evidence": "Compare utilization, completion time and identical output across policies.",
+    "minutes": "35–50 min",
+    "focus": "Scheduling and NUMA sections.",
+    "year": 2014,
+    "score": 91,
+    "ratings": [
+      5,
+      5,
+      4,
+      5,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "how-amazon-web-services-uses-formal-methods",
+    "title": "How Amazon Web Services Uses Formal Methods",
+    "kind": "paper",
+    "status": "candidate",
+    "score": 89,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      4,
+      3
+    ],
+    "details": "Newcombe et al. (2015)",
+    "minutes": "20–30 min",
+    "summary": "Decide when a TLA+ model is worth asking AI to build and what model checking cannot establish about deployed code.",
+    "source": "https://www.amazon.science/publications/how-amazon-web-services-uses-formal-methods",
+    "previousScore": 90,
+    "previousRatings": [
+      5,
+      4,
+      5,
+      4,
+      5,
+      3
+    ]
+  }
+]

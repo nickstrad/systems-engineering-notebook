@@ -1,0 +1,458 @@
+[
+  {
+    "id": "protocol-aware-deterministic-simulation-testing",
+    "title": "Protocol-Aware Deterministic Simulation Testing",
+    "kind": "blog",
+    "status": "completed",
+    "score": 98,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      3
+    ],
+    "details": "TigerBeetle (2026-08-20)",
+    "minutes": "20–30 min",
+    "summary": "Compare internal replica/storage assertions with black-box history checking; define deep safety and recovery checks for a Go protocol.",
+    "source": "https://tigerbeetle.com/blog/2026-08-20-protocol-aware-dst/",
+    "completedOn": "2026-12-04"
+  },
+  {
+    "id": "duckdb-external-aggregation",
+    "title": "No Memory? No Problem. External Aggregation in DuckDB",
+    "kind": "blog",
+    "status": "candidate",
+    "source": "https://duckdb.org/2024/03/29/external-aggregation",
+    "author": "DuckDB",
+    "summary": "Study partitioned parallel aggregation and spilling under a memory limit.",
+    "decision": "Choose when to spill grouped state and how to partition it.",
+    "ai": "Generate skewed and high-cardinality inputs.",
+    "evidence": "Check group totals against an independent reference and measure memory and spill I/O.",
+    "minutes": "20–30 min",
+    "focus": "Partitioning and buffer management.",
+    "year": 2024,
+    "score": 96,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "simulation-testing-for-liveness",
+    "title": "Simulation Testing For Liveness",
+    "kind": "blog",
+    "status": "completed",
+    "score": 96,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      3
+    ],
+    "details": "TigerBeetle (2023-07-06)\nReader takeaway: explicitly test progress under the stated failure model, including long-running scenarios with permanent partitions or other persistent faults where the guarantees permit progress. Hard constraints can expose unusual edge cases. Byzantine/arbitrary process behavior requires its own fault model and is not implied by crash/partition tolerance.",
+    "minutes": "10–15 min",
+    "summary": "Separate safety runs from conditional progress runs. Design an experiment with a healthy quorum and permanently unavailable non-core nodes.",
+    "source": "https://tigerbeetle.com/blog/2023-07-06-simulation-testing-for-liveness/",
+    "completedOn": "2026-12-04"
+  },
+  {
+    "id": "property-based-testing-with-proper-chapter",
+    "title": "Property-Based Testing with PropEr",
+    "kind": "chapter",
+    "status": "candidate",
+    "score": 93,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      4,
+      3
+    ],
+    "details": "state-machine testing and shrinking",
+    "minutes": "25–45 min per session",
+    "summary": "Existing book candidate; use the model as an oracle and minimize failures. Learn concepts, not Erlang syntax.",
+    "source": "https://pragprog.com/titles/fhproper/property-based-testing-with-proper-erlang-and-elixir/",
+    "previousScore": 94,
+    "previousRatings": [
+      5,
+      5,
+      5,
+      4,
+      5,
+      2
+    ]
+  },
+  {
+    "id": "how-sqlite-is-tested",
+    "title": "How SQLite Is Tested",
+    "kind": "doc",
+    "status": "potential",
+    "score": 92,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      3,
+      3
+    ],
+    "details": "SQLite project",
+    "minutes": "25–40 min; select sections",
+    "summary": "Compare independent harnesses, crash and OOM faults, differential testing and release gates. Previously discussed; completion unconfirmed.",
+    "source": "https://www.sqlite.org/testing.html",
+    "previousScore": 93,
+    "previousRatings": [
+      5,
+      5,
+      5,
+      5,
+      2,
+      3
+    ],
+    "reason": "Short-read reserve after the greenfield re-rank. Promote when its specific mechanism is the next study."
+  },
+  {
+    "id": "canarying-releases-chapter",
+    "title": "Canarying Releases",
+    "kind": "chapter",
+    "status": "candidate",
+    "score": 91,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      4,
+      5
+    ],
+    "details": "*The Site Reliability Workbook*, ch. 16 (2018)",
+    "minutes": "20–30 min for selected sections",
+    "summary": "Decide when a small rollout has enough evidence to proceed. Compare the canary with a control and with the service objective, so a shared dependency failure shows up even when both cohorts look alike. Read the chapter",
+    "source": "https://sre.google/workbook/canarying-releases/",
+    "previousScore": 93,
+    "previousRatings": [
+      5,
+      4,
+      5,
+      5,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "deterministic-simulation-testing",
+    "title": "Deterministic Simulation Testing",
+    "kind": "blog",
+    "status": "potential",
+    "score": 91,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      3,
+      2
+    ],
+    "details": "Unmesh Joshi (2026-11-17)",
+    "minutes": "25–40 min",
+    "summary": "Use the quorum KV example to identify injectable clocks, network and storage plus an event loop; port the design to Go.",
+    "source": "https://www.martinfowler.com/articles/deterministic-simulation-testing.html",
+    "previousScore": 95,
+    "previousRatings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      2
+    ],
+    "reason": "Short-read reserve after the greenfield re-rank. Promote when its specific mechanism is the next study."
+  },
+  {
+    "id": "simulation-and-testing",
+    "title": "Simulation and Testing",
+    "kind": "doc",
+    "status": "potential",
+    "score": 91,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      3,
+      2
+    ],
+    "details": "FoundationDB",
+    "minutes": "10–15 min",
+    "summary": "Separate simulation, live performance and hardware-failure testing; adapt layered verification architecture. Previously referenced; completion unconfirmed.",
+    "source": "https://apple.github.io/foundationdb/testing.html",
+    "previousScore": 90,
+    "previousRatings": [
+      5,
+      5,
+      5,
+      4,
+      2,
+      3
+    ],
+    "reason": "Short-read reserve after the greenfield re-rank. Promote when its specific mechanism is the next study."
+  },
+  {
+    "id": "flight-recorder-in-go-1-25",
+    "title": "Flight Recorder in Go 1.25",
+    "kind": "blog",
+    "status": "candidate",
+    "score": 90,
+    "ratings": [
+      4,
+      5,
+      5,
+      5,
+      4,
+      3
+    ],
+    "details": "Go team (2025-09-26)",
+    "minutes": "15–20 min",
+    "summary": "Capture runtime traces around slow requests or unusual failures instead of guessing about goroutine behavior; add targeted diagnostics to an appropriate Go service.",
+    "source": "https://go.dev/blog/flight-recorder",
+    "previousScore": 88,
+    "previousRatings": [
+      4,
+      5,
+      4,
+      5,
+      5,
+      3
+    ]
+  },
+  {
+    "id": "duckdb-sorting",
+    "title": "Redesigning DuckDB’s Sort, Again",
+    "kind": "blog",
+    "status": "potential",
+    "source": "https://duckdb.org/2025/09/24/sorting-again",
+    "author": "DuckDB",
+    "summary": "Compare the phases of parallel sort and data movement under a memory budget.",
+    "decision": "Choose where materialization is worth its cost.",
+    "ai": "Build a multi-run sort benchmark with varied data shapes.",
+    "evidence": "Check ordering and record conservation, then compare throughput and spill volume.",
+    "minutes": "20–30 min",
+    "focus": "Parallel sort and merge.",
+    "year": 2025,
+    "score": 89,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "testing-time-and-other-asynchronicities",
+    "title": "Testing Time (and other asynchronicities)",
+    "kind": "blog",
+    "status": "candidate",
+    "score": 89,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      4,
+      3
+    ],
+    "details": "Go team (2025)",
+    "minutes": "20–30 min",
+    "summary": "Use testing/synctest and fake time to test cancellation and async behavior; understand why this is not a general deterministic scheduler.",
+    "source": "https://go.dev/blog/testing-time",
+    "previousScore": 92,
+    "previousRatings": [
+      5,
+      4,
+      5,
+      5,
+      5,
+      2
+    ]
+  },
+  {
+    "id": "aws-load-shedding",
+    "title": "Using Load Shedding to Avoid Overload",
+    "kind": "blog",
+    "status": "potential",
+    "source": "https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/",
+    "author": "David Yanacek",
+    "summary": "Keep a production treatment of admission control for a follow-up to metastable failures.",
+    "decision": "Set a shedding boundary tied to healthy goodput.",
+    "ai": "Drive controlled overload and recovery.",
+    "evidence": "Measure successful throughput, error rate and withheld load separately.",
+    "minutes": "20–30 min",
+    "focus": "Select overload metrics and client behavior.",
+    "year": 2019,
+    "score": 89,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      3,
+      5
+    ]
+  },
+  {
+    "id": "100-go-mistakes-chapter",
+    "title": "100 Go Mistakes",
+    "kind": "chapter",
+    "status": "potential",
+    "score": 86,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      3,
+      2
+    ],
+    "details": "concurrency, context and resource lifetime",
+    "minutes": "15–30 min per session",
+    "summary": "Existing candidate; audit AI-generated code against one failure pattern at a time.",
+    "source": "https://www.manning.com/books/100-go-mistakes-and-how-to-avoid-them",
+    "previousScore": 90,
+    "previousRatings": [
+      5,
+      4,
+      5,
+      5,
+      4,
+      2
+    ],
+    "reason": "Short-read reserve after the greenfield re-rank. Promote when its specific mechanism is the next study."
+  },
+  {
+    "id": "asserting-correctness",
+    "title": "Asserting correctness",
+    "kind": "doc",
+    "status": "potential",
+    "score": 86,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      3,
+      2
+    ],
+    "details": "Antithesis",
+    "minutes": "10–15 min",
+    "summary": "Design assertions that distinguish never violated from never exercised; audit coverage of safety and reachability properties.",
+    "source": "https://antithesis.com/docs/product/writing_tests/assertions/",
+    "previousScore": 90,
+    "previousRatings": [
+      5,
+      4,
+      5,
+      5,
+      4,
+      2
+    ],
+    "reason": "Short-read reserve after the greenfield re-rank. Promote when its specific mechanism is the next study."
+  },
+  {
+    "id": "the-fuzzing-book-chapter",
+    "title": "The Fuzzing Book",
+    "kind": "chapter",
+    "status": "potential",
+    "score": 84,
+    "ratings": [
+      4,
+      5,
+      5,
+      4,
+      3,
+      1
+    ],
+    "details": "test generation or reducing failures",
+    "minutes": "25–45 min per session",
+    "summary": "Existing free candidate; transfer one technique into a Go test harness.",
+    "source": "https://www.fuzzingbook.org/",
+    "previousScore": 87,
+    "previousRatings": [
+      4,
+      5,
+      5,
+      4,
+      5,
+      1
+    ],
+    "reason": "Short-read reserve after the greenfield re-rank. Promote when its specific mechanism is the next study."
+  },
+  {
+    "id": "how-well-is-clickhouse-tested",
+    "title": "How well is ClickHouse tested?",
+    "kind": "blog",
+    "status": "potential",
+    "score": 78,
+    "ratings": [
+      4,
+      4,
+      5,
+      4,
+      2,
+      2
+    ],
+    "details": "ClickHouse (2026-11-25)",
+    "minutes": "24 min",
+    "summary": "Turn coverage measurements into actionable gaps while checking scope and comparability. Previously discussed; completion unconfirmed.",
+    "source": "https://clickhouse.com/blog/how-well-is-clickhouse-tested",
+    "previousScore": 81,
+    "previousRatings": [
+      4,
+      4,
+      5,
+      5,
+      2,
+      2
+    ],
+    "reason": "Short-read reserve after the greenfield re-rank. Promote when its specific mechanism is the next study."
+  },
+  {
+    "id": "poisoned-postgres-connection-pools",
+    "title": "Poisoned Postgres connection pools",
+    "kind": "blog",
+    "status": "potential",
+    "score": 76,
+    "ratings": [
+      4,
+      4,
+      4,
+      4,
+      2,
+      4
+    ],
+    "details": "PlanetScale (2026-08-18)",
+    "minutes": "10–20 min",
+    "summary": "Identify session-state leakage across pooled connections; create a connection-reuse regression test. Previously discussed; completion unconfirmed.",
+    "source": "https://planetscale.com/blog/postgres-poisoned-connection-pools",
+    "previousScore": 85,
+    "previousRatings": [
+      5,
+      4,
+      4,
+      5,
+      2,
+      4
+    ],
+    "reason": "Short-read reserve after the greenfield re-rank. Promote when its specific mechanism is the next study."
+  }
+]

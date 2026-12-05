@@ -2,7 +2,7 @@
 
 ## Source of truth
 
-Use the latest default branch of this repository for reading history, statuses, queues, rubric, AI-assisted engineering goals and saved discussions. Begin with README.md, reading/current.md, both queues, book-catalog.md, both completed lists, and engineering/ai-assisted-engineering.md, reading-rubric.md and weekly-curation.md. Latest explicit reader instructions override stale repository state. Read before editing. Also read engineering/learning-scope.md, which governs recommendations and general explanations.
+Use the latest default branch of this repository for reading history, statuses, queues, rubric, AI-assisted engineering goals and saved discussions. Begin with README.md, reading/README.md, the format catalogs, archive, potential.md, queues.json, and engineering/ai-assisted-engineering.md, reading-rubric.md and weekly-curation.md. Latest explicit reader instructions override stale repository state. Read before editing. Also read engineering/learning-scope.md, which governs recommendations and general explanations.
 
 ## Learning scope
 
@@ -10,7 +10,7 @@ Optimize for greenfield, top-tier distributed systems and data-intensive enginee
 
 ## Reading status
 
-An explicit “I read X” confirms completion. Resolve the exact title/source/edition; move the item to the appropriate completed file, keep score and source, record confirmed date, and remove it from active queues and uncompleted catalog. Reading a chapter does not finish its book. Never infer ownership, completion, start, pause or resumption. Keep deferred books, including Building Multi-Tenant SaaS Architectures, until the reader changes status. Re-rank affected queues.
+An explicit “I read X” confirms completion. Resolve the exact title/source/edition; set status to completed in the appropriate format catalog, keep score and source, record the known completion or confirmation date, and remove it from active queues. Reading a chapter does not finish its book. Never infer ownership, completion, start, pause or resumption. Keep deferred books in books.json, including Building Multi-Tenant SaaS Architectures, until the reader changes status. Re-rank affected queues.
 
 ## Discussion
 
@@ -39,4 +39,4 @@ Follow engineering/weekly-curation.md and engineering/reading-rubric.md. Paid-pl
 
 ## Repository maintenance
 
-Use relative links, plain Markdown and small coherent commits. Inspect latest branch before writing, reconcile concurrent changes, verify changed files and commit by readback. Report commit and links or failure. Do not implement changes in project repos without request. Keep research notes distinct from project code and experiments.
+Use relative links and plain Markdown for prose, canonical JSON for reading data, and small coherent commits. Verify the Pages build when changing reading data or the site. Inspect latest branch before writing, reconcile concurrent changes, verify changed files and commit by readback. Report commit and links or failure. Do not implement changes in project repos without request. Keep research notes distinct from project code and experiments.

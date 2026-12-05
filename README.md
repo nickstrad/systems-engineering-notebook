@@ -6,20 +6,20 @@ Build top-tier, transferable expertise in designing, implementing, verifying, di
 
 ## Start here
 
+Open the [reading site](https://nickstrad.github.io/systems-engineering-notebook/) for current reading, both queues, searchable catalogs, completed history, the reserve and the archive.
+
 | File | Purpose |
 | --- | --- |
-| [Current reading](reading/current.md) | Confirmed active reading |
-| [Next books](reading/book-queue.md) | Ordered longer reads |
-| [Short reads](reading/short-read-queue.md) | Ranked papers, articles, chapters and docs |
-| [Book catalog](reading/book-catalog.md) | Future and deferred books with ratings |
-| [Completed books](reading/completed-books.md) | Permanent book history |
-| [Completed short reads](reading/completed-short-reads.md) | Confirmed short-read history |
+| [Reading data](reading/README.md) | JSON sources, update instructions and the December 2026 re-rank |
+| [Potential reading](potential.md) | Cross-format reserve |
 | [Engineering guide](engineering/ai-assisted-engineering.md) | Principles, learning roadmap and platform goal |
 | [Reading rubric](engineering/reading-rubric.md) | Six-dimensional fit scoring |
 | [Weekly curation](engineering/weekly-curation.md) | Research and maintenance |
 | [Notes](notes/README.md) | Reading and project discussions |
 | [Projects](projects/README.md) | Links to related work |
 | [AGENTS.md](AGENTS.md) | Durable AI session instructions |
+
+Run `npm --prefix pages ci` and `npm --prefix pages run dev` to preview locally. Run `npm --prefix pages run build` to validate the data and build the site. The viewer adapts the TypeScript, React and Vite scaffold from distsys-forge.
 
 Pick one long book and a shorter read. Discuss the source and develop transferable understanding. Inspect a project when specifically requested or genuinely helpful; do not require one for every reading. Keep implementation and test artifacts in their own project repositories.
 

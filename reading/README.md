@@ -1,0 +1,28 @@
+# Reading data
+
+The [reading site](https://nickstrad.github.io/systems-engineering-notebook/) displays the JSON in this directory. GitHub Actions rebuilds it whenever the reading data or site changes on `main`.
+
+| File | Records |
+| --- | --- |
+| [books.json](books.json) | Books, including current, completed, deferred and potential titles |
+| [blogs.json](blogs.json) | Blogs, engineering write-ups, docs and selected chapters |
+| [papers.json](papers.json) | Research papers |
+| [archive.json](archive.json) | Removed books and the reason each was cut |
+| [queues.json](queues.json) | Ordered IDs for the long and short queues |
+| [potential.md](../potential.md) | Entry point for the cross-format reading reserve |
+
+Each record has one stable `id`, a `title`, a `kind` and a `status`. Use `candidate` for a curated item, `potential` for the reserve and `archived` for a cut. Only the reader confirms `reading`, `deferred` or `completed`. Keep confirmed reading in its format catalog. Use `completedOn` for a known completion date and `confirmedOn` when only the date of confirmation is known.
+
+Use `source` for the original public URL and `summary` for the mechanism or takeaway. For new recommendations include a reading estimate in `minutes` and describe the human `decision`, the mechanics to delegate to `ai` and the independent `evidence` to check. Record six rubric dimensions as `ratings` and their weighted total as `score`. Historical ratings and confirmation details are preserved. Reassessed entries retain prior ratings in `previousScore` and `previousRatings`. Unidentified or unscored items can omit ratings.
+
+To change the reading order, edit the ID arrays in `queues.json`. To confirm completion, edit the row in its catalog, record the known date and remove its ID from the queue. To archive a book, move its row to `archive.json`, set `status` to `archived`, record the `reason` and remove its queue reference. See the [rubric](../engineering/reading-rubric.md) and [curation workflow](../engineering/weekly-curation.md).
+
+## December 2026 re-rank
+
+The completed history shows substantial OS, Go, logging, distributed design and testing work. The previous short queue concentrated on simulation and testing. The new long queue opens with serializability and concurrency control, then event-time and stateful streaming, queueing and capacity, and analytical query plans. Performance measurement, recovery, transport and verification follow. The current distributed programming book comes first.
+
+The short queue starts with a transaction-history oracle, then uses a stream-processing model and a query optimizer study to broaden the next few sessions. Fan-out latency, spilling under a memory limit, incremental view maintenance, NUMA-aware scheduling and congestion control cover different mechanisms. Crash consistency, metastable failures, property-based testing, specifications and Go diagnostics keep correctness and production evidence in the sequence.
+
+Queue order is an editorial decision based on prerequisites, breadth and next-session value. The catalogs display rubric fit. For example, queueing theory earns the highest book score, while the transaction text follows the active book to connect distributed safety reasoning to serializability. Candidate sources were reviewed for scope. Book judgments draw on contents and available excerpts.
+
+The archive adds six cuts to the seven historically removed records. Introductory testing overlap accounts for three. Database Indexing and Production SQLite give way to primary material with broader transfer. Firecracker MicroVMs is a narrow operations guide with provisional depth. The archive records each rationale.

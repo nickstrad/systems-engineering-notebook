@@ -1,0 +1,1681 @@
+[
+  {
+    "id": "performance-modeling",
+    "title": "Performance Modeling and Design of Computer Systems: Queueing Theory in Action",
+    "kind": "book",
+    "status": "candidate",
+    "source": "https://www.cambridge.org/core/books/performance-modeling-and-design-of-computer-systems/743BEBB137B781EDBAFD807D8F7965DF",
+    "author": "Mor Harchol-Balter",
+    "summary": "Connect arrival processes, service-time distributions and scheduling to capacity and latency.",
+    "decision": "Choose a scheduling policy under heavy-tailed job sizes.",
+    "ai": "Implement a discrete-event simulator for FCFS and processor sharing.",
+    "evidence": "Check Little’s Law in steady state and compare simulated response time with a tractable case before testing heavy tails.",
+    "minutes": "45–60 min per session",
+    "focus": "Start with operational laws and single-server models, then compare policies.",
+    "year": 2013,
+    "score": 99,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      4
+    ]
+  },
+  {
+    "id": "streaming-systems",
+    "title": "Streaming Systems",
+    "kind": "book",
+    "status": "candidate",
+    "author": "Tyler Akidau, Slava Chernyak and Reuven Lax",
+    "source": "https://www.oreilly.com/library/view/streaming-systems/9781491983867/",
+    "summary": "Event time, watermarks, triggers, state and stream/table relationships. Fits incremental derived state and the AMA's planned realtime analytics. Stream-processing watermarks must not be conflated with database version-retention low watermarks.",
+    "reason": "Build a precise event-time and late-data contract.",
+    "specialistReport": {
+      "id": "N10",
+      "rank": 13,
+      "outOf": 81
+    },
+    "score": 97,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      4
+    ],
+    "year": 2018,
+    "minutes": "45–60 min per session",
+    "focus": "Start with the what, where, when and how of stream processing, then study watermarks.",
+    "decision": "Specify when results are emitted and how late updates are represented.",
+    "ai": "Build a small event-time window runner with replayable input.",
+    "evidence": "Check converged results against batch aggregation and check emitted changes against a handwritten event trace."
+  },
+  {
+    "id": "systems-performance",
+    "title": "Systems Performance, 2nd Edition",
+    "kind": "book",
+    "status": "candidate",
+    "score": 97,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      4
+    ],
+    "reason": "Use selected chapters alongside queueing models and workload measurements.",
+    "summary": "Top priority; use existing chapter-based Linux lab instead of adding another full reading track.",
+    "details": "Brendan Gregg. Workload characterization, tracing, profiling, bottleneck experiments. Longer foundational reference.",
+    "previousScore": 97,
+    "previousRatings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      4
+    ],
+    "source": "https://www.brendangregg.com/systems-performance-2nd-edition-book.html"
+  },
+  {
+    "id": "ccr",
+    "title": "Concurrency Control and Recovery in Database Systems",
+    "kind": "book",
+    "status": "candidate",
+    "author": "Philip A. Bernstein, Vassos Hadzilacos and Nathan Goodman",
+    "source": "https://www.microsoft.com/en-us/research/people/philbe/book/",
+    "summary": "Serializability, concurrency-control protocols, multiversion and replicated-data correctness, and recovery. The closest conceptual match to reasoning about OCC validation, conflicting read ranges and recovery guarantees. Older examples; the correctness arguments remain useful.",
+    "reason": "Read serializability and concurrency control first.",
+    "specialistReport": {
+      "id": "N01",
+      "rank": 1,
+      "outOf": 81
+    },
+    "score": 96,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      3
+    ],
+    "year": 1987,
+    "minutes": "45–60 min per session",
+    "focus": "Begin with the model of histories and serializability, then compare locking and optimistic validation.",
+    "decision": "Choose an isolation guarantee and decide what conflicts the implementation needs to detect.",
+    "ai": "Generate short concurrent histories and implement a validator.",
+    "evidence": "Independently enumerate serial orders for tiny histories and compare with the validator’s accept/reject decisions."
+  },
+  {
+    "id": "release-it",
+    "title": "Release It!",
+    "kind": "book",
+    "status": "completed",
+    "score": 96,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      3,
+      5
+    ],
+    "summary": "Completed; production failure thinking and resilience; apply repeatedly.",
+    "details": "Michael Nygard (finished October 21, 2026).",
+    "completedOn": "2026-10-21"
+  },
+  {
+    "id": "computer-networks",
+    "title": "Computer Networks: A Systems Approach, 6th ed.",
+    "kind": "book",
+    "status": "candidate",
+    "source": "https://www.educate.elsevier.com/book/details/9780128182000",
+    "author": "Larry L. Peterson and Bruce S. Davie",
+    "summary": "Connect transport behavior, queues and congestion control to application performance.",
+    "decision": "Separate sender, receiver and network bottlenecks.",
+    "ai": "Set up a reproducible network emulation workload.",
+    "evidence": "Compare packet traces, goodput, queue delay and fairness under the same bottleneck.",
+    "minutes": "45–60 min per session",
+    "focus": "Transport and congestion-control chapters.",
+    "year": 2021,
+    "score": 93,
+    "ratings": [
+      5,
+      5,
+      4,
+      5,
+      4,
+      4
+    ]
+  },
+  {
+    "id": "database-internals",
+    "title": "Database Internals",
+    "kind": "book",
+    "status": "candidate",
+    "score": 93,
+    "ratings": [
+      5,
+      5,
+      4,
+      5,
+      4,
+      4
+    ],
+    "source": "https://www.oreilly.com/library/view/database-internals/9781492040330/",
+    "reason": "Prioritize WAL, recovery and physical layout.",
+    "summary": "Prioritize Part I (pages, B-trees, WAL, recovery); build and crash-test a tiny engine; use Part II after current theory.",
+    "details": "Alex Petrov (2019)",
+    "previousScore": 91,
+    "previousRatings": [
+      5,
+      5,
+      4,
+      4,
+      5,
+      3
+    ]
+  },
+  {
+    "id": "proper",
+    "title": "Property-Based Testing with PropEr, Erlang, and Elixir",
+    "kind": "book",
+    "status": "candidate",
+    "score": 93,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      4,
+      3
+    ],
+    "reason": "Use stateful generators, independent models and shrinking after the transaction work.",
+    "summary": "Top priority; stateful models, generators, shrinking and replay; translate exercises to Go.",
+    "details": "Fred Hébert. Generators, shrinking, state-machine testing. Transfer techniques to Go or fast-check.",
+    "previousScore": 94,
+    "previousRatings": [
+      5,
+      5,
+      5,
+      4,
+      5,
+      2
+    ],
+    "source": "https://pragprog.com/titles/fhproper/property-based-testing-with-proper-erlang-and-elixir/"
+  },
+  {
+    "id": "rust-atomics",
+    "title": "Rust Atomics and Locks",
+    "kind": "book",
+    "status": "candidate",
+    "author": "Mara Bos",
+    "source": "https://www.oreilly.com/library/view/rust-atomics-and/9781098119430/",
+    "summary": "Atomic memory ordering, synchronization, mutexes, condition variables and implementing primitives. Direct preparation for the backend's shared state, subscription workers and contention-sensitive Rust code.",
+    "reason": "Use for memory-ordering and synchronization reasoning across languages.",
+    "specialistReport": {
+      "id": "N06",
+      "rank": 7,
+      "outOf": 81
+    },
+    "score": 93,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "specifying-systems",
+    "title": "Specifying Systems: The TLA+ Language and Tools for Hardware and Software Engineers",
+    "kind": "book",
+    "status": "candidate",
+    "author": "Leslie Lamport",
+    "source": "https://lamport.azurewebsites.net/tla/book.html",
+    "summary": "State-machine specifications, invariants, fairness, liveness and TLC checking. Fits commit/snapshot ordering, job-state transitions and subscription progress under explicitly stated failures. A checked model still needs implementation-level tests.",
+    "reason": "Reference for fairness and progress after an applied TLA+ model.",
+    "specialistReport": {
+      "id": "N12",
+      "rank": 18,
+      "outOf": 81
+    },
+    "score": 93,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "transaction-processing-gray",
+    "title": "Transaction Processing: Concepts and Techniques",
+    "kind": "book",
+    "status": "candidate",
+    "author": "Jim Gray and Andreas Reuter",
+    "source": "https://www.educate.elsevier.com/book/details/9780080519555",
+    "summary": "Implementing transaction managers, WAL, redo/undo, checkpoints, buffer management and transactional access paths. Particularly useful for the AMA's logging and B-tree discussion. Historical platform material warrants selective reading.",
+    "reason": "Selective companion for logging and recovery after concurrency control.",
+    "specialistReport": {
+      "id": "N03",
+      "rank": 3,
+      "outOf": 81
+    },
+    "score": 93,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "build-your-own-database",
+    "title": "Build Your Own Database From Scratch in Go",
+    "kind": "book",
+    "status": "candidate",
+    "score": 92,
+    "ratings": [
+      5,
+      5,
+      4,
+      5,
+      4,
+      3
+    ],
+    "source": "https://build-your-own.org/database/",
+    "reason": "A practical option for connecting page layout and WAL to transactional guarantees.",
+    "summary": "Top practical candidate; storage, durability, transaction correctness in Go.",
+    "details": "James Smith. B+trees, pages, durability, transactions. Build: persistent KV store.",
+    "previousScore": 91,
+    "previousRatings": [
+      5,
+      5,
+      4,
+      5,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "readings-in-database-systems",
+    "title": "Readings in Database Systems, 5th ed.",
+    "kind": "book",
+    "status": "candidate",
+    "source": "https://www.redbook.io/pdf/redbook-5th-edition.pdf",
+    "author": "Peter Bailis, Joseph M. Hellerstein and Michael Stonebraker (eds.)",
+    "summary": "Read original database design work with editorial context.",
+    "decision": "Separate logical equivalence, plan enumeration, estimates and execution cost.",
+    "ai": "Generate skewed join data and benchmark query plans.",
+    "evidence": "Compare actual row counts, result equality and measured runtimes against predictions.",
+    "minutes": "35–55 min per selection",
+    "focus": "Start with the query optimization chapter and its selected papers.",
+    "year": 2015,
+    "score": 92,
+    "ratings": [
+      5,
+      5,
+      4,
+      5,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "art-of-multiprocessor-programming",
+    "title": "The Art of Multiprocessor Programming, 2nd ed.",
+    "kind": "book",
+    "status": "candidate",
+    "score": 92,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      4,
+      2
+    ],
+    "source": "https://shop.elsevier.com/books/the-art-of-multiprocessor-programming/herlihy/978-0-12-415950-1",
+    "reason": "Adds linearizability and concurrent-object design beyond Go concurrency idioms.",
+    "summary": "Selected concurrent objects, linearizability, queues and contention; skip unnecessary proof-heavy chapters.",
+    "details": "Herlihy et al.",
+    "previousScore": 83,
+    "previousRatings": [
+      5,
+      5,
+      4,
+      3,
+      3,
+      1
+    ]
+  },
+  {
+    "id": "datacenter-as-a-computer",
+    "title": "The Data Center as a Computer: Designing Warehouse-Scale Machines, 4th ed.",
+    "kind": "book",
+    "status": "candidate",
+    "source": "https://link.springer.com/book/10.1007/978-3-031-99489-0",
+    "author": "Luiz André Barroso, Urs Hölzle and Parthasarathy Ranganathan",
+    "summary": "Study infrastructure as a coupled capacity, reliability and efficiency problem.",
+    "decision": "Choose capacity headroom and a failure domain for a shared fleet.",
+    "ai": "Build a small capacity and failure sensitivity model.",
+    "evidence": "Recompute utilization and degraded-mode throughput from a separate worksheet.",
+    "minutes": "45–60 min per session",
+    "focus": "Select warehouse-scale workloads, resource efficiency and reliability.",
+    "year": 2026,
+    "score": 92,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "reliable-distributed-programming",
+    "title": "Introduction to Reliable and Secure Distributed Programming",
+    "kind": "book",
+    "status": "reading",
+    "score": 90,
+    "ratings": [
+      5,
+      5,
+      5,
+      3,
+      4,
+      2
+    ],
+    "author": "Christian Cachin, Rachid Guerraoui and Luís Rodrigues",
+    "source": "https://link.springer.com/book/10.1007/978-3-642-15260-3",
+    "summary": "Primary reading. Use the fault models to state safety and liveness properties, then implement and test a protocol.",
+    "edition": "2nd edition",
+    "year": 2011
+  },
+  {
+    "id": "principles-model-checking",
+    "title": "Principles of Model Checking",
+    "kind": "book",
+    "status": "potential",
+    "author": "Christel Baier and Joost-Pieter Katoen",
+    "source": "https://mitpress.mit.edu/9780262026499/principles-of-model-checking/",
+    "summary": "Transition systems, temporal properties and algorithms for checking safety and progress. Useful when engineers need to understand verification assumptions and state-space limits. Deeper and less immediately applied than N12.",
+    "reason": "Promote when state-space reduction or temporal logic needs deeper treatment.",
+    "specialistReport": {
+      "id": "N20",
+      "rank": 27,
+      "outOf": 81
+    },
+    "score": 90,
+    "ratings": [
+      5,
+      5,
+      5,
+      3,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "garbage-collection-handbook",
+    "title": "The Garbage Collection Handbook: The Art of Automatic Memory Management, 2nd edition",
+    "kind": "book",
+    "status": "candidate",
+    "author": "Richard Jones, Antony Hosking and Eliot Moss",
+    "source": "https://www.routledge.com/The-Garbage-Collection-Handbook-The-Art-of-Automatic-Memory-Management/Jones-Hosking-Moss/p/book/9781032218038",
+    "summary": "Tracing, barriers, allocation and parallel/concurrent/incremental collection. Fits runtime heap behavior and latency analysis. Relevant to the hosted language runtime, even though ordinary Rust backend ownership is not tracing garbage collection.",
+    "reason": "Prioritize barriers and concurrent collectors when studying heap latency.",
+    "specialistReport": {
+      "id": "N16",
+      "rank": 23,
+      "outOf": 81
+    },
+    "score": 90,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "100-go-mistakes",
+    "title": "100 Go Mistakes and How to Avoid Them",
+    "kind": "book",
+    "status": "candidate",
+    "score": 89,
+    "ratings": [
+      5,
+      4,
+      5,
+      5,
+      3,
+      2
+    ],
+    "source": "https://www.manning.com/books/100-go-mistakes-and-how-to-avoid-them",
+    "reason": "Use selected chapters for concurrency and resource lifetime review.",
+    "summary": "Review concurrency, context, resource lifetime, testing and performance mistakes; create an AI code-review checklist and reproduce failures in Go.",
+    "details": "Teiva Harsanyi (2022)",
+    "previousScore": 90,
+    "previousRatings": [
+      5,
+      4,
+      5,
+      5,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "csapp",
+    "title": "Computer Systems: A Programmer's Perspective, 3rd ed.",
+    "kind": "book",
+    "status": "candidate",
+    "score": 89,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      2
+    ],
+    "source": "https://csapp.cs.cmu.edu/3e/",
+    "reason": "Select cache, virtual memory and concurrency sections building on the completed OS foundation.",
+    "summary": "Select memory hierarchy, exceptional control flow, virtual memory, I/O and concurrency; run lab experiments.",
+    "details": "Bryant and O'Hallaron",
+    "previousScore": 88,
+    "previousRatings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      1
+    ]
+  },
+  {
+    "id": "introduction-information-retrieval",
+    "title": "Introduction to Information Retrieval",
+    "kind": "book",
+    "status": "candidate",
+    "author": "Christopher D. Manning, Prabhakar Raghavan and Hinrich Schütze",
+    "source": "https://nlp.stanford.edu/IR-book/",
+    "summary": "Inverted indexes, postings, index construction/compression, ranking and retrieval evaluation. Focus on chapters 1–8 and 11 for the text-search engine skill; the later classification and web-search material is less directly relevant.",
+    "reason": "Use index construction and retrieval evaluation chapters for search fundamentals.",
+    "specialistReport": {
+      "id": "N17",
+      "rank": 24,
+      "outOf": 81
+    },
+    "score": 89,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "modern-b-tree",
+    "title": "More Modern B-Tree Techniques",
+    "kind": "book",
+    "status": "candidate",
+    "author": "Goetz Graefe",
+    "source": "https://www.nowpublishers.com/article/DownloadSummary/DBS-070#page=9",
+    "summary": "Insertion-optimized indexing, including LSM-trees and stepped-merge forests. A narrow match to update-heavy storage and write/read tradeoffs. A 2024 monograph, ISBN **978-1-63828-373-7**; complements the earlier *Modern B-Tree Techniques*.",
+    "reason": "Read for insertion-optimized index tradeoffs after core storage.",
+    "specialistReport": {
+      "id": "N04",
+      "rank": 4,
+      "outOf": 81
+    },
+    "score": 89,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "purely-functional-data-structures",
+    "title": "Purely Functional Data Structures",
+    "kind": "book",
+    "status": "candidate",
+    "author": "Chris Okasaki",
+    "source": "https://assets.cambridge.org/97805216/63502/excerpt/9780521663502_excerpt.pdf",
+    "summary": "Persistent trees and queues, structural sharing, amortization and lazy scheduling. Useful for retaining immutable versions and cheap in-memory views. Persistence here means preserving earlier data-structure versions, not disk durability or a complete VM snapshot mechanism.",
+    "reason": "Transfer structural sharing to immutable snapshots.",
+    "specialistReport": {
+      "id": "N13",
+      "rank": 20,
+      "outOf": 81
+    },
+    "score": 89,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "site-reliability-workbook",
+    "title": "The Site Reliability Workbook",
+    "kind": "book",
+    "status": "candidate",
+    "score": 89,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      3,
+      5
+    ],
+    "source": "https://sre.google/workbook/table-of-contents/",
+    "reason": "Keep for error budgets, canarying and operational control loops.",
+    "summary": ". Start with chapters 2 and 16 (estimate 25–40 min each). Choose a customer-visible success measure and an error budget. Roll out a change to one gateway instance, compare it with a control and the absolute service objective, then decide whether to roll back. This adds a measurable release decision to the failure patterns in *Release It!*. Free book",
+    "details": "edited by Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara and Stephen Thorne (2018)",
+    "previousScore": 93,
+    "previousRatings": [
+      5,
+      4,
+      5,
+      5,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "external-memory",
+    "title": "Algorithms and Data Structures for External Memory",
+    "kind": "book",
+    "status": "candidate",
+    "author": "Jeffrey Scott Vitter",
+    "source": "https://www.nowpublishers.com/article/DownloadSummary/TCS-014#page=6",
+    "summary": "Designing indexes, sorting and buffered algorithms around block I/O and locality. Teaches how to reason about storage costs beyond CPU complexity. Book-length monograph, ISBN **978-1-60198-106-6**; adapt hardware assumptions to modern storage.",
+    "reason": "Study cost models for external sorts and indexes.",
+    "specialistReport": {
+      "id": "N05",
+      "rank": 9,
+      "outOf": 81
+    },
+    "score": 88,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      1
+    ]
+  },
+  {
+    "id": "backpressure-in-microservices",
+    "title": "Backpressure in Microservices",
+    "kind": "book",
+    "status": "completed",
+    "score": 88,
+    "ratings": [
+      5,
+      4,
+      4,
+      5,
+      3,
+      5
+    ],
+    "summary": "Completed; bounded resources and overload invariants; provisional from topic.",
+    "details": "70-page PDF."
+  },
+  {
+    "id": "operating-systems-three-easy-pieces",
+    "title": "Operating Systems: Three Easy Pieces",
+    "kind": "book",
+    "status": "completed",
+    "score": 88,
+    "ratings": [
+      5,
+      5,
+      4,
+      5,
+      2,
+      2
+    ],
+    "summary": "Completed; OS reasoning and experiments."
+  },
+  {
+    "id": "patterns-distributed-systems",
+    "title": "Patterns of Distributed Systems",
+    "kind": "book",
+    "status": "potential",
+    "score": 88,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      3,
+      3
+    ],
+    "source": "https://martinfowler.com/books/patterns-distributed.html",
+    "reason": "Use after selected protocol chapters when an implementation pattern adds specificity.",
+    "summary": "Bridge theory and implementation; build one pattern at a time and test failure assumptions. Previously discussed; reading status not inferred.",
+    "details": "Unmesh Joshi (2023)",
+    "previousScore": 91,
+    "previousRatings": [
+      5,
+      5,
+      4,
+      5,
+      3,
+      3
+    ]
+  },
+  {
+    "id": "practical-tla",
+    "title": "Practical TLA+",
+    "kind": "book",
+    "status": "candidate",
+    "score": 88,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      4,
+      2
+    ],
+    "source": "https://link.springer.com/book/10.1007/978-1-4842-3829-5",
+    "reason": "A hands-on introduction before deeper specification or model-checking theory.",
+    "summary": "Learn specifications and counterexamples; delegate syntax and model construction.",
+    "details": "Hillel Wayne",
+    "previousScore": 86,
+    "previousRatings": [
+      5,
+      4,
+      5,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "transactional-information-systems",
+    "title": "Transactional Information Systems: Theory, Algorithms, and the Practice of Concurrency Control and Recovery",
+    "kind": "book",
+    "status": "potential",
+    "author": "Gerhard Weikum and Gottfried Vossen",
+    "source": "https://www.sciencedirect.com/book/9781558605084/transactional-information-systems",
+    "summary": "Detailed transaction models, concurrency control, recovery and distributed coordination. Fits engineers designing transaction behavior and its interaction with failures; a deeper alternative or reference alongside N01, with substantial overlap.",
+    "reason": "Consult when the chosen transaction chapter leaves a distributed recovery question.",
+    "specialistReport": {
+      "id": "N02",
+      "rank": 2,
+      "outOf": 81
+    },
+    "score": 88,
+    "ratings": [
+      5,
+      5,
+      5,
+      3,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "effective-software-testing",
+    "title": "Effective Software Testing",
+    "kind": "book",
+    "status": "completed",
+    "score": 87,
+    "ratings": [
+      5,
+      4,
+      5,
+      5,
+      2,
+      2
+    ],
+    "summary": "Completed; systematic test design, contracts and coverage.",
+    "details": "Maurício Aniche. Systematic test design, specification-based and structural testing, property-based testing and testability. Completion date not specified; confirmed December 3, 2026.",
+    "confirmedOn": "2026-12-03"
+  },
+  {
+    "id": "fuzzing-book",
+    "title": "The Fuzzing Book",
+    "kind": "book",
+    "status": "potential",
+    "score": 86,
+    "ratings": [
+      4,
+      5,
+      5,
+      4,
+      4,
+      1
+    ],
+    "source": "https://www.fuzzingbook.org/",
+    "reason": "Return for grammar generation or reducing failures after the stateful testing track.",
+    "summary": "Read selected chapters on input generation, coverage, grammars and reducing failures; implement Go fuzz tests and check semantic oracles.",
+    "details": "Andreas Zeller et al. (free online textbook)",
+    "previousScore": 87,
+    "previousRatings": [
+      4,
+      5,
+      5,
+      4,
+      5,
+      1
+    ]
+  },
+  {
+    "id": "chaos-engineering-pawlikowski",
+    "title": "Chaos Engineering: Site Reliability Through Controlled Disruption",
+    "kind": "book",
+    "status": "potential",
+    "score": 84,
+    "ratings": [
+      4,
+      4,
+      5,
+      5,
+      3,
+      3
+    ],
+    "reason": "Return for practical fault injection once a workload needs real network or process faults.",
+    "summary": "Prioritize practical fault-injection chapters; Linux, networking and K3s experiments.",
+    "details": "Mikołaj Pawlikowski (~424 pp). Practical fault injection across processes, networking, and services. Exercise: design and measure a failure experiment with recovery criteria.",
+    "previousScore": 92,
+    "previousRatings": [
+      5,
+      4,
+      5,
+      5,
+      4,
+      4
+    ]
+  },
+  {
+    "id": "database-reliability-engineering",
+    "title": "Database Reliability Engineering",
+    "kind": "book",
+    "status": "candidate",
+    "score": 84,
+    "ratings": [
+      5,
+      4,
+      4,
+      4,
+      3,
+      4
+    ],
+    "source": "https://www.oreilly.com/library/view/database-reliability-engineering/9781491925935/ch07.html",
+    "reason": "Focus on recovery evidence and operational objectives after transaction mechanics.",
+    "summary": ". Chapters 2 and 7 (estimate 60–90 min total) cover service objectives and recovery strategy. Prioritize the recovery material given the existing DDIA and object-storage reading. Restore one tenant into a fresh namespace, compare checksums with an independent manifest of acknowledged writes, and record elapsed time and any data loss. O’Reilly recovery chapter",
+    "details": "Laine Campbell and Charity Majors (2017)",
+    "previousScore": 92,
+    "previousRatings": [
+      5,
+      4,
+      5,
+      5,
+      3,
+      5
+    ]
+  },
+  {
+    "id": "designing-data-intensive-applications-1st-edition",
+    "title": "Designing Data-Intensive Applications, 1st edition",
+    "kind": "book",
+    "status": "completed",
+    "score": 84,
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      1,
+      3
+    ],
+    "summary": "Repeated reading confirmed December 3, 2026; no new full reread needed.",
+    "details": "Martin Kleppmann. Read several times; foundational reference for data architecture, consistency, storage and distributed systems.",
+    "confirmedOn": "2026-12-03"
+  },
+  {
+    "id": "kubernetes-programming-with-go",
+    "title": "Kubernetes Programming with Go",
+    "kind": "book",
+    "status": "potential",
+    "score": 84,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      3,
+      5
+    ],
+    "source": "https://link.springer.com/book/10.1007/978-1-4842-9026-2",
+    "reason": "Controller reconciliation is transferable. The rest is most valuable when operator work arises.",
+    "summary": ". Chapters 10–12 (estimate 90–130 min total) cover writing an operator and testing its reconciliation loop. Have AI scaffold a controller for tenant provisioning on K3s. Interrupt it after a bucket is created but before success is recorded. Independently check that retrying converges to one bucket and the intended policy. Check library versions when running the examples. Apress contents",
+    "details": "Philippe Martin (2023)",
+    "previousScore": 92,
+    "previousRatings": [
+      4,
+      5,
+      5,
+      5,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "flink",
+    "title": "Stream Processing with Apache Flink",
+    "kind": "book",
+    "status": "potential",
+    "author": "Fabian Hueske and Vasiliki Kalavri",
+    "source": "https://www.oreilly.com/library/view/stream-processing-with/9781491974285/colophon01.html",
+    "summary": "Stateful dataflow, timers, checkpointing and recoverable streaming applications. Makes streaming state and recovery concrete. Useful transfer to reactive infrastructure and analytics; Flink application programming is not Convex engine implementation.",
+    "reason": "Follow streaming semantics with a checkpoint/recovery lab when useful.",
+    "specialistReport": {
+      "id": "N11",
+      "rank": 14,
+      "outOf": 81
+    },
+    "score": 84,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "concurrency-in-go",
+    "title": "Concurrency in Go",
+    "kind": "book",
+    "status": "completed",
+    "score": 83,
+    "ratings": [
+      5,
+      4,
+      4,
+      5,
+      2,
+      2
+    ],
+    "summary": "Completed; synchronization, cancellation and pipelines."
+  },
+  {
+    "id": "api-rate-limiting-and-throttling",
+    "title": "API Rate Limiting and Throttling",
+    "kind": "book",
+    "status": "completed",
+    "score": 82,
+    "ratings": [
+      4,
+      4,
+      4,
+      5,
+      3,
+      5
+    ],
+    "summary": "Completed; admission control and fairness; provisional from topic.",
+    "details": "51-page PDF."
+  },
+  {
+    "id": "crafting-interpreters",
+    "title": "Crafting Interpreters",
+    "kind": "book",
+    "status": "potential",
+    "author": "Robert Nystrom",
+    "source": "https://github.com/munificent/craftinginterpreters",
+    "summary": "Constructing interpreters and a bytecode VM, including execution state and memory management. Gives concrete machinery for reasoning about embedded function runtimes and host boundaries. It implements Lox, not V8 or JavaScript semantics.",
+    "reason": "Useful depth for a later bytecode runtime exercise.",
+    "specialistReport": {
+      "id": "N15",
+      "rank": 22,
+      "outOf": 81
+    },
+    "score": 82,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      4,
+      1
+    ]
+  },
+  {
+    "id": "async-rust",
+    "title": "Async Rust",
+    "kind": "book",
+    "status": "potential",
+    "author": "Maxwell Flitton and Caroline Morton",
+    "source": "https://www.oreilly.com/library/view/async-rust/9781098149086/",
+    "summary": "Futures, pinning, wakeups, async queues, executors and actors. Closely maps to function execution, subscription fan-out and asynchronous work coordination. Runtime examples need normal version checks before use.",
+    "reason": "Promote for wakeups and scheduler mechanics in a Rust runtime exercise.",
+    "specialistReport": {
+      "id": "N08",
+      "rank": 11,
+      "outOf": 81
+    },
+    "score": 81,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "build-a-database-server",
+    "title": "Build a Database Server",
+    "kind": "book",
+    "status": "candidate",
+    "score": 81,
+    "ratings": [
+      4,
+      4,
+      4,
+      5,
+      4,
+      2
+    ],
+    "source": "https://leanpub.com/build-a-database-server",
+    "reason": "A small executable query engine to complement optimizer papers.",
+    "summary": "Keep for query engine projects; lower priority than durability/verification.",
+    "details": "Chris Zetter (151 pp). SQL parsing, typing, query execution, joins, aggregates. Build: miniature SQL server.",
+    "previousScore": 72,
+    "previousRatings": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "functional-reactive-programming",
+    "title": "Functional Reactive Programming",
+    "kind": "book",
+    "status": "potential",
+    "author": "Stephen Blackheath and Anthony Jones",
+    "source": "https://www.manning.com/books/functional-reactive-programming",
+    "summary": "Streams, cells, dependency propagation and coherent event updates. Useful for understanding reactive evaluation and avoiding inconsistent intermediate observations. Its examples and libraries are not Convex's database protocol.",
+    "reason": "Compare event propagation with incremental relational maintenance if subscription semantics become the gap.",
+    "specialistReport": {
+      "id": "N09",
+      "rank": 12,
+      "outOf": 81
+    },
+    "score": 81,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "rust-rustaceans",
+    "title": "Rust for Rustaceans: Idiomatic Programming for Experienced Developers",
+    "kind": "book",
+    "status": "potential",
+    "author": "Jon Gjengset",
+    "source": "https://nostarch.com/rust-rustaceans",
+    "summary": "Ownership, type layout, traits, unsafe code, asynchrony, FFI and library design. Fits maintaining a large Rust backend and designing sound boundaries between runtime, database and components; assumes basic Rust proficiency.",
+    "reason": "Promote when advanced Rust implementation becomes the constraint.",
+    "specialistReport": {
+      "id": "N07",
+      "rank": 10,
+      "outOf": 81
+    },
+    "score": 81,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "linux-programming-interface",
+    "title": "The Linux Programming Interface",
+    "kind": "book",
+    "status": "candidate",
+    "score": 81,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      3,
+      2
+    ],
+    "source": "https://man7.org/tlpi/toc-detailed.html",
+    "reason": "A reference for lifecycle, I/O and IPC experiments.",
+    "summary": "Reference for syscalls, I/O, signals, threads, IPC and sockets; translate selected examples to Go.",
+    "details": "Michael Kerrisk",
+    "previousScore": 83,
+    "previousRatings": [
+      4,
+      5,
+      4,
+      4,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "similarity-search",
+    "title": "Similarity Search: The Metric Space Approach",
+    "kind": "book",
+    "status": "potential",
+    "author": "Pavel Zezula, Giuseppe Amato, Vlastislav Dohnal and Michal Batko",
+    "source": "https://link.springer.com/book/10.1007/0-387-29151-2",
+    "summary": "Metric indexing, approximate similarity retrieval and distributed search structures. Fits reasoning about nearest-neighbor index tradeoffs. It predates modern HNSW implementations and does not make every vector similarity function a metric.",
+    "reason": "Historical reference for metric indexes when studying modern ANN methods.",
+    "specialistReport": {
+      "id": "N19",
+      "rank": 26,
+      "outOf": 81
+    },
+    "score": 80,
+    "ratings": [
+      4,
+      5,
+      4,
+      4,
+      3,
+      1
+    ]
+  },
+  {
+    "id": "ddia-2",
+    "title": "Designing Data-Intensive Applications, 2nd ed.",
+    "kind": "book",
+    "status": "potential",
+    "score": 79,
+    "ratings": [
+      5,
+      5,
+      3,
+      3,
+      2,
+      3
+    ],
+    "source": "https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/",
+    "reason": "Compare changed sections against the repeatedly read first edition.",
+    "summary": "Read only changed material on cloud data architectures and newer technologies; first edition read repeatedly.",
+    "details": "Kleppmann and Riccomini (2026)",
+    "previousScore": 75,
+    "previousRatings": [
+      5,
+      4,
+      3,
+      3,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "distributed-services-with-go",
+    "title": "Distributed Services with Go",
+    "kind": "book",
+    "status": "completed",
+    "score": 79,
+    "ratings": [
+      4,
+      4,
+      4,
+      5,
+      2,
+      4
+    ],
+    "summary": "Completed; implementation patterns; revisit for a build."
+  },
+  {
+    "id": "microvms-from-scratch",
+    "title": "microVMs from Scratch",
+    "kind": "book",
+    "status": "potential",
+    "score": 79,
+    "ratings": [
+      4,
+      5,
+      3,
+      4,
+      4,
+      2
+    ],
+    "source": "https://leanpub.com/microvm-book",
+    "reason": "Return for KVM and virtio once a VMM implementation is the learning target.",
+    "summary": "Keep for focused KVM internals; Rust and niche scope reduce near-term return.",
+    "details": "Ishwor Gurung. Minimal KVM VMM in Rust, Linux boot, virtio. Build: boot guest and add device.",
+    "previousScore": 77,
+    "previousRatings": [
+      4,
+      5,
+      3,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "replication-theory",
+    "title": "Replication: Theory and Practice",
+    "kind": "book",
+    "status": "potential",
+    "score": 79,
+    "ratings": [
+      5,
+      5,
+      4,
+      2,
+      2,
+      2
+    ],
+    "source": "https://link.springer.com/book/10.1007/978-3-642-11294-2",
+    "reason": "Return for a specific replication model after current distributed programming.",
+    "summary": "Specialization/reference after current algorithms; overlaps DDIA and current book.",
+    "details": "Charron-Bost, Pedone, Schiper (eds.)",
+    "previousScore": 79,
+    "previousRatings": [
+      5,
+      5,
+      4,
+      2,
+      2,
+      2
+    ]
+  },
+  {
+    "id": "chunk-management",
+    "title": "Chunk Management and Balancing: A Practical Guide to Distributed Storage Partitioning, Load Distribution, and Fault-Tolerant Data Architecture",
+    "kind": "book",
+    "status": "potential",
+    "score": 78,
+    "ratings": [
+      4,
+      4,
+      4,
+      4,
+      3,
+      4
+    ],
+    "reason": "Table of contents supports a selective placement and migration reading. Technical depth remains provisional.",
+    "summary": ", provisional TOC-based fit (revised from 76/100, December 4, 2026). User supplied Kindle cover and full table of contents: 17 chapters, conclusion starts p. 309, appendices start pp. 317, 333, 340. Author and title confirmed; edition/publication date and technical depth/accuracy not independently verified. Prioritize ch. 3 (placement, p. 48), 5–6 (imbalance detection and rebalancing, pp. 84–118), 7–8 (chunk size and lifecycle, pp. 119–153), 9–10 (recovery and read/write paths, pp. 154–189), 11 (cloud-native balancing, p. 190), 13–14 (capacity and throughput, pp. 224–256), and 17 (build a chunk manager, p. 288). Existing object-store work provides a direct lab: add a node or skew traffic, compare placement strategies and migration cost, check reconstructability and safe retirement during a move, then measure balance convergence and goodput with persistent failures. Ch. 11/13/15 also connect to managed storage operations. Verification score reflects potential for deriving checks, not confirmed coverage of DST, oracles or formal verification. Reassess after reading selected chapters; no reading-status change inferred.",
+    "details": "Eluan Dan.",
+    "previousScore": 90,
+    "previousRatings": [
+      5,
+      4,
+      4,
+      5,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "mastering-api-architecture",
+    "title": "Mastering API Architecture",
+    "kind": "book",
+    "status": "potential",
+    "score": 78,
+    "ratings": [
+      4,
+      4,
+      4,
+      4,
+      3,
+      4
+    ],
+    "source": "https://www.oreilly.com/library/view/mastering-api-architecture/9781492090625/",
+    "reason": "Return when contract evolution across old clients is the exercise.",
+    "summary": ". Chapters 2, 3 and 5 (estimate 90–150 min total) cover contract tests, gateway responsibilities and staged releases. The specific gap is evolving an API that external clients depend on. Have AI implement a gateway change, then run an older client’s contract suite against both versions before routing more traffic. Earlier reading already covers rate limiting and backpressure. O’Reilly contents",
+    "details": "James Gough, Daniel Bryant and Matthew Auburn (2022)",
+    "previousScore": 88,
+    "previousRatings": [
+      5,
+      4,
+      4,
+      5,
+      3,
+      5
+    ]
+  },
+  {
+    "id": "managing-gigabytes",
+    "title": "Managing Gigabytes: Compressing and Indexing Documents and Images, 2nd edition",
+    "kind": "book",
+    "status": "potential",
+    "author": "Ian H. Witten, Alistair Moffat and Timothy C. Bell",
+    "source": "https://shop.elsevier.com/books/managing-gigabytes/witten/978-0-08-051088-0",
+    "summary": "Compression, compact text indexes and practical document-storage organization. A deeper physical-representation complement to N17 for efficient postings and stored content. Not an object-store replication or cloud-operations manual.",
+    "reason": "Consult after foundational text indexing for compressed postings.",
+    "specialistReport": {
+      "id": "N18",
+      "rank": 25,
+      "outOf": 81
+    },
+    "score": 77,
+    "ratings": [
+      4,
+      5,
+      4,
+      3,
+      3,
+      1
+    ]
+  },
+  {
+    "id": "building-a-database-engine",
+    "title": "Building a Database Engine",
+    "kind": "book",
+    "status": "potential",
+    "score": 76,
+    "ratings": [
+      4,
+      4,
+      4,
+      4,
+      3,
+      2
+    ],
+    "source": "https://martinjoo.gumroad.com/l/building-database-engine",
+    "reason": "Only a sample is documented. Compare scope against the selected Go engine book before committing time.",
+    "summary": "Keep as short storage lab; verify sample completeness.",
+    "details": "Martin Joo (42-page free sample). Build a Go storage engine with pages, a write-ahead log, a buffer pool, and indexes. Exercise — test crash recovery at different write boundaries.",
+    "previousScore": 81,
+    "previousRatings": [
+      4,
+      4,
+      4,
+      5,
+      4,
+      2
+    ]
+  },
+  {
+    "id": "database-in-45-steps",
+    "title": "Code a Database in 45 Steps (Go)",
+    "kind": "book",
+    "status": "potential",
+    "score": 76,
+    "ratings": [
+      4,
+      4,
+      4,
+      4,
+      3,
+      2
+    ],
+    "source": "https://leanpub.com/db_in_45_steps_go",
+    "reason": "Alternative when an incremental LSM exercise is preferable to the selected B+tree build.",
+    "summary": "Keep as an alternative Go storage exercise; do not read all overlapping build books.",
+    "details": "Lowram Eepson. LSM/KV mechanisms through test-driven puzzles. Build: incremental durable KV engine.",
+    "previousScore": 79,
+    "previousRatings": [
+      4,
+      4,
+      4,
+      5,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "building-multi-tenant-saas",
+    "title": "Building Multi-Tenant SaaS Architectures",
+    "kind": "book",
+    "status": "deferred",
+    "score": 75,
+    "ratings": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      5
+    ],
+    "source": "https://www.oreilly.com/library/view/building-multi-tenant-saas/9781098140632/ix01.html",
+    "reason": "Reader-requested deferral.",
+    "summary": ". Return when there is time and a second tenant to provision. Chapters 3, 9 and 12 cover deployment models, isolation and tenant-aware operations (estimate 30–45 min per chapter). Compare dedicated and shared resources, then load tenant A and measure tenant B’s latency and cost to serve. Practical transfer rises because the proposed platform gives those choices a direct use. Chapter 8 covers object partitioning and chapter 14 covers service tiers when those decisions arise. O’Reilly contents",
+    "details": "Tod Golding (2024)",
+    "previousScore": 80,
+    "previousRatings": [
+      4,
+      4,
+      3,
+      5,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "object-storage-as-infrastructure",
+    "title": "Object Storage as Infrastructure",
+    "kind": "book",
+    "status": "completed",
+    "score": 75,
+    "ratings": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      5
+    ],
+    "summary": "Completed; storage-backed architectural tradeoffs.",
+    "details": "object storage design patterns and storage-backed services."
+  },
+  {
+    "id": "little-book-of-semaphores",
+    "title": "The Little Book of Semaphores",
+    "kind": "book",
+    "status": "potential",
+    "score": 75,
+    "ratings": [
+      4,
+      4,
+      4,
+      4,
+      3,
+      1
+    ],
+    "source": "https://greenteapress.com/wp/semaphores/",
+    "reason": "Use particular puzzles when synchronization proofs need practice.",
+    "summary": "Keep selectively; synchronization puzzles and invariants.",
+    "details": "Allen B. Downey. Barriers, producer-consumer, synchronization. Build: bounded queue.",
+    "previousScore": 75,
+    "previousRatings": [
+      4,
+      4,
+      4,
+      4,
+      3,
+      1
+    ]
+  },
+  {
+    "id": "i-heart-logs",
+    "title": "I Heart Logs",
+    "kind": "book",
+    "status": "completed",
+    "score": 73,
+    "ratings": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      3
+    ],
+    "summary": "Completed; log-based design and derived state.",
+    "details": "logs as a foundation for data systems."
+  },
+  {
+    "id": "systems-programming-essentials-with-go",
+    "title": "Systems Programming Essentials with Go",
+    "kind": "book",
+    "status": "completed",
+    "score": 73,
+    "ratings": [
+      4,
+      4,
+      3,
+      5,
+      2,
+      2
+    ],
+    "summary": "Completed; systems APIs and Go practice."
+  },
+  {
+    "id": "webassembly",
+    "title": "WebAssembly: The Definitive Guide",
+    "kind": "book",
+    "status": "potential",
+    "author": "Brian Sletten",
+    "source": "https://www.oreilly.com/library/view/webassembly-the-definitive/9781492089834/",
+    "summary": "Wasm modules, linear memory, execution environments and language interoperability. Fits the AMA's proposed runtime and Rust-component direction. Foundation material; it does not supply Convex's determinism, metering or snapshot design.",
+    "reason": "Promote when function sandbox boundaries become a deliberate study.",
+    "specialistReport": {
+      "id": "N14",
+      "rank": 21,
+      "outOf": 81
+    },
+    "score": 73,
+    "ratings": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      3
+    ]
+  },
+  {
+    "id": "build-your-own-redis",
+    "title": "Build Your Own Redis with C/C++",
+    "kind": "book",
+    "status": "potential",
+    "score": 72,
+    "ratings": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      2
+    ],
+    "source": "https://build-your-own.org/redis/",
+    "reason": "An event-loop lab when a concrete protocol exercise is useful.",
+    "summary": "Keep as optional event-loop and networking lab; C/C++ translation cost.",
+    "details": "James Smith. Event loops, TCP, hash tables, TTL, sorted sets. Build: miniature Redis server.",
+    "previousScore": 76,
+    "previousRatings": [
+      4,
+      4,
+      4,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "explore-it",
+    "title": "Explore It!",
+    "kind": "book",
+    "status": "completed",
+    "score": 72,
+    "ratings": [
+      4,
+      3,
+      5,
+      4,
+      2,
+      1
+    ],
+    "summary": "Completed; reusable exploration heuristics; avoid redundant introductions.",
+    "details": "Elisabeth Hendrickson. Exploratory testing and systematic investigation."
+  },
+  {
+    "id": "performance-testing-playbook",
+    "title": "The Performance Testing Playbook",
+    "kind": "book",
+    "status": "potential",
+    "score": 72,
+    "ratings": [
+      4,
+      3,
+      4,
+      4,
+      3,
+      3
+    ],
+    "source": "https://canberracreative.gumroad.com/l/cusbgm",
+    "reason": "Focused workload scripting reference after queueing and measurement fundamentals.",
+    "summary": "Keep as short workload experiment; verify depth; provisional.",
+    "details": "Pratap Venkatesan (118 pp). Model workloads and diagnose bottlenecks with k6. Exercise — ramp the request arrival rate against one service and track p99 latency, errors, and database connection-pool wait.",
+    "previousScore": 78,
+    "previousRatings": [
+      4,
+      3,
+      4,
+      5,
+      4,
+      4
+    ]
+  },
+  {
+    "id": "how-linux-works",
+    "title": "How Linux Works",
+    "kind": "book",
+    "status": "completed",
+    "score": 71,
+    "ratings": [
+      4,
+      4,
+      3,
+      4,
+      2,
+      2
+    ],
+    "summary": "Completed; runtime foundation."
+  },
+  {
+    "id": "just-use-postgres",
+    "title": "Just Use Postgres!",
+    "kind": "book",
+    "status": "completed",
+    "score": 67,
+    "ratings": [
+      4,
+      3,
+      3,
+      4,
+      2,
+      3
+    ],
+    "summary": "Completed; architecture simplification and Postgres use."
+  },
+  {
+    "id": "a-primer-on-database-replication",
+    "title": "A Primer on Database Replication",
+    "kind": "book",
+    "status": "completed",
+    "score": 63,
+    "ratings": [
+      4,
+      3,
+      3,
+      3,
+      2,
+      2
+    ],
+    "summary": "Completed; compact replication refresher.",
+    "details": "replication concepts and tradeoffs."
+  },
+  {
+    "id": "the-good-parts-of-aws",
+    "title": "The Good Parts of AWS",
+    "kind": "book",
+    "status": "completed",
+    "score": 58,
+    "ratings": [
+      3,
+      3,
+      2,
+      4,
+      2,
+      4
+    ],
+    "summary": "Completed; cloud foundations.",
+    "completedOn": "2026-11-24"
+  },
+  {
+    "id": "the-c4-model-book-exact-bibliographic-title-unconfirmed",
+    "title": "The C4 Model book (exact bibliographic title unconfirmed)",
+    "kind": "book",
+    "status": "completed",
+    "score": 48,
+    "ratings": [
+      3,
+      2,
+      1,
+      4,
+      2,
+      2
+    ],
+    "summary": "Completed; communication aid, not verification; exact title unconfirmed."
+  },
+  {
+    "id": "the-little-redis-book",
+    "title": "The Little Redis Book",
+    "kind": "book",
+    "status": "completed",
+    "score": 36,
+    "ratings": [
+      2,
+      2,
+      1,
+      3,
+      1,
+      1
+    ],
+    "source": "https://github.com/karlseguin/the-little-redis-book",
+    "summary": "Completed; basic data structures; use as reference.",
+    "details": "Karl Seguin. Redis data structures, queues, counters, TTL."
+  },
+  {
+    "id": "the-little-prover",
+    "title": "The Little Prover",
+    "kind": "book",
+    "status": "potential",
+    "reason": "Previously named as a lower priority in the learning roadmap."
+  },
+  {
+    "id": "the-little-typer",
+    "title": "The Little Typer",
+    "kind": "book",
+    "status": "potential",
+    "reason": "Previously named as a lower priority in the learning roadmap."
+  }
+]

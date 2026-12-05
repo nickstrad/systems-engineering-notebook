@@ -1,0 +1,33 @@
+{
+  "long": [
+    "ccr",
+    "streaming-systems",
+    "performance-modeling",
+    "readings-in-database-systems",
+    "systems-performance",
+    "database-internals",
+    "computer-networks",
+    "proper",
+    "practical-tla",
+    "art-of-multiprocessor-programming",
+    "datacenter-as-a-computer"
+  ],
+  "short": [
+    "elle-inferring-isolation-anomalies-from-experimental-observations",
+    "dataflow-model",
+    "query-optimizers",
+    "tail-at-scale",
+    "duckdb-external-aggregation",
+    "dbsp",
+    "metastable-failures-in-the-wild",
+    "morsel-parallelism",
+    "bbr",
+    "finding-crash-consistency-bugs-with-bounded-black-box-crash-testing",
+    "property-based-testing-with-proper-chapter",
+    "how-amazon-web-services-uses-formal-methods",
+    "flight-recorder-in-go-1-25",
+    "canarying-releases-chapter",
+    "dostoevsky-better-space-time-trade-offs-for-lsm-tree-based-key-value-stores-via-adaptive-removal-of-superfluous-merging",
+    "testing-time-and-other-asynchronicities"
+  ]
+}

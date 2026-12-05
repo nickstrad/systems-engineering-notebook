@@ -1,6 +1,6 @@
 # AI-assisted engineering — learning and practice guide
 
-Keep one substantial book active. When time allows, choose a paper, blog post or selected chapter alongside it. Favor mechanisms you can implement, probe or test. This file is the source of truth for the queues and reading history. Only the reader can confirm a start, pause, resumption or completion.
+Keep one substantial book active. When time allows, choose a paper, blog post or selected chapter alongside it. Favor mechanisms you can implement, probe or test. The [reading data](../reading/README.md) holds the queues and reading history. Only the reader can confirm a start, pause, resumption or completion.
 
 Delegate the mechanics. Master the principles. Retain ownership of correctness.  
 Goal: become a top-1%-caliber distributed systems and data-intensive applications engineer who can design, implement, reason about, validate, diagnose and operate unfamiliar high-performance systems, even when AI writes most of the code. Build transferable depth suitable for demanding infrastructure and database teams; see [learning scope](learning-scope.md). The practice repos are not the target curriculum. TigerBeetle-style rigor is about evidence of correctness, not merely generating an implementation.
@@ -48,10 +48,7 @@ Exercise crashes, restarts, partitions, slow disks, CPU throttling, memory press
 
 ## 5. Current learning roadmap
 
-Very high: Introduction to Reliable and Secure Distributed Programming; Systems Performance by Brendan Gregg; hands-on Ubuntu labs; property testing and DST.  
-High: deep Go proficiency; applying Release It!; database and storage internals; reusable testing infrastructure (delegate construction).  
-Medium: Firecracker and virtualization; Practical TLA+ and reading counterexamples.  
-Lower: The Little Prover, The Little Typer and mastering Lean syntax. Learn formal reasoning concepts first; study deeper theory only when it unlocks a concrete project.
+Finish *Introduction to Reliable and Secure Distributed Programming*. Next, build depth in transaction histories and isolation, event-time streaming, queueing and capacity, then query execution. Use short reads to connect those topics to independent oracles, real overload behavior and runtime diagnostics. See the [ordered queues](../reading/queues.json).
 
 ### Longer-term goal — operate a small paid developer platform
 

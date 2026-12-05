@@ -1,0 +1,216 @@
+[
+  {
+    "id": "firecracker-microvms",
+    "title": "Firecracker MicroVMs",
+    "kind": "book",
+    "status": "archived",
+    "score": 72,
+    "ratings": [
+      4,
+      4,
+      3,
+      3,
+      3,
+      4
+    ],
+    "source": "https://books.apple.com/us/book/firecracker-microvms/id6760399478",
+    "reason": "A narrow operational guide with provisional depth. Revisit isolation through a primary runtime source.",
+    "summary": "Keep for a VM provisioning project; provisional.",
+    "details": "Trex Team (~242 pp). MicroVM lifecycle, networking, isolation, snapshots. Build: microVM lifecycle API.",
+    "previousScore": 74,
+    "previousRatings": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "production-sqlite",
+    "title": "Production SQLite",
+    "kind": "book",
+    "status": "archived",
+    "score": 67,
+    "ratings": [
+      4,
+      3,
+      3,
+      4,
+      2,
+      3
+    ],
+    "reason": "Application recipes and provisional source details give way to primary SQLite and transaction material.",
+    "summary": "Keep selectively; useful applications but less depth than source study; provisional.",
+    "details": "Steve Publications (~211 pp). Transactional APIs, indexes, FTS5, change feeds. Build: durable queue.",
+    "previousScore": 69,
+    "previousRatings": [
+      4,
+      3,
+      3,
+      4,
+      3,
+      3
+    ]
+  },
+  {
+    "id": "taking-testing-seriously",
+    "title": "Taking Testing Seriously",
+    "kind": "book",
+    "status": "archived",
+    "score": 66,
+    "ratings": [
+      4,
+      3,
+      4,
+      3,
+      2,
+      1
+    ],
+    "source": "https://onlinelibrary.wiley.com/doi/book/10.1002/9781394319749",
+    "reason": "Testing judgment is well represented in completed books and the new queue.",
+    "summary": "Modern testing judgment and risk-based exploration; overlaps Explore It!; preview before buying.",
+    "details": "James Bach and Michael Bolton (2025)",
+    "previousScore": 66,
+    "previousRatings": [
+      4,
+      3,
+      4,
+      3,
+      2,
+      1
+    ]
+  },
+  {
+    "id": "how-to-break-software",
+    "title": "How to Break Software",
+    "kind": "book",
+    "status": "archived",
+    "score": 58,
+    "ratings": [
+      4,
+      3,
+      2,
+      3,
+      2,
+      1
+    ],
+    "reason": "The completed exploratory-testing books already teach its core heuristics.",
+    "summary": "Selective/borrow; fault models useful but overlaps Explore It! and Effective Software Testing.",
+    "details": "James Whittaker (~190 pp). Adversarial test design; challenge assumptions about inputs, state, sequences, and error handling. Exercise: create an attack catalog for a storage API.",
+    "previousScore": 69,
+    "previousRatings": [
+      4,
+      3,
+      4,
+      4,
+      2,
+      1
+    ]
+  },
+  {
+    "id": "database-indexing",
+    "title": "Database Indexing",
+    "kind": "book",
+    "status": "archived",
+    "score": 57,
+    "ratings": [
+      3,
+      3,
+      3,
+      3,
+      2,
+      2
+    ],
+    "source": "https://martinjoo.gumroad.com/",
+    "reason": "The existing entry lacks a title-specific source and teaches a narrower skill than the optimizer readings.",
+    "summary": "Keep as targeted performance reference; not a primary book.",
+    "details": "Martin Joo. Compare single-column and composite indexes on a query that filters and sorts. Exercise — inspect the plans in PostgreSQL or SQLite.",
+    "previousScore": 62,
+    "previousRatings": [
+      3,
+      3,
+      3,
+      4,
+      3,
+      2
+    ]
+  },
+  {
+    "id": "lessons-learned-testing",
+    "title": "Lessons Learned in Software Testing",
+    "kind": "book",
+    "status": "archived",
+    "score": 57,
+    "ratings": [
+      4,
+      2,
+      3,
+      3,
+      2,
+      1
+    ],
+    "reason": "Broad testing advice overlaps completed exploratory and systematic testing material.",
+    "summary": "Selective reference; judgment useful but significant exploratory-testing overlap.",
+    "details": "Cem Kaner, James Bach, Bret Pettichord. Testing heuristics, investigation, and judgment.",
+    "previousScore": 61,
+    "previousRatings": [
+      4,
+      2,
+      4,
+      3,
+      2,
+      1
+    ]
+  },
+  {
+    "id": "chaos-engineering-unidentified-title",
+    "title": "Chaos Engineering (unidentified title)",
+    "kind": "book",
+    "status": "archived",
+    "reason": "Historical removal. The exact title is unresolved and Pawlikowski’s book is a separate record."
+  },
+  {
+    "id": "http-pocket-reference",
+    "title": "HTTP Pocket Reference",
+    "kind": "book",
+    "status": "archived",
+    "reason": "Historical removal. Quick reference."
+  },
+  {
+    "id": "regular-expression-pocket-reference",
+    "title": "Regular Expression Pocket Reference",
+    "kind": "book",
+    "status": "archived",
+    "reason": "Historical removal. Quick reference."
+  },
+  {
+    "id": "sqlite-internals",
+    "title": "SQLite Internals",
+    "kind": "book",
+    "status": "archived",
+    "reason": "Historical removal. Incomplete draft by Abdur-Rahmaan Janhangeer."
+  },
+  {
+    "id": "the-art-of-software-testing",
+    "title": "The Art of Software Testing",
+    "kind": "book",
+    "status": "archived",
+    "reason": "Historical removal. Introductory overlap with completed testing material."
+  },
+  {
+    "id": "the-little-go-book",
+    "title": "The Little Go Book",
+    "kind": "book",
+    "status": "archived",
+    "reason": "Historical removal. Introductory Go coverage."
+  },
+  {
+    "id": "the-little-mongodb-book",
+    "title": "The Little MongoDB Book",
+    "kind": "book",
+    "status": "archived",
+    "reason": "Historical removal. Product introductory coverage."
+  }
+]
