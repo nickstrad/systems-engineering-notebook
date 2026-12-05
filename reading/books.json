@@ -1537,6 +1537,36 @@
     "details": "Elisabeth Hendrickson. Exploratory testing and systematic investigation."
   },
   {
+    "id": "firecracker-microvms",
+    "title": "Firecracker MicroVMs",
+    "kind": "book",
+    "status": "potential",
+    "score": 72,
+    "ratings": [
+      4,
+      4,
+      3,
+      3,
+      3,
+      4
+    ],
+    "source": "https://books.apple.com/us/book/firecracker-microvms/id6760399478",
+    "reason": "The deployments make microVMs a transferable study of compute isolation. Compare the VM boundary and guest kernel with the V8 isolates used by Cloudflare Workers and Convex. Focus on startup and restore latency, memory density, workload compatibility and what can safely be reused.",
+    "summary": "Study Firecracker as a reusable compute abstraction. Aurora DSQL uses it for stateless PostgreSQL query processors, AWS Lambda for function execution, and Vercel Sandbox for general-purpose isolated workloads.",
+    "details": "242 pages. The publisher describes KVM and virtio, microVM lifecycle, networking, isolation, and snapshot and restore. The book’s depth remains provisional.",
+    "previousScore": 74,
+    "previousRatings": [
+      4,
+      4,
+      3,
+      4,
+      3,
+      4
+    ],
+    "author": "Trex Team",
+    "year": 2026
+  },
+  {
     "id": "performance-testing-playbook",
     "title": "The Performance Testing Playbook",
     "kind": "book",

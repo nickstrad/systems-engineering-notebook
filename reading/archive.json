@@ -1,33 +1,5 @@
 [
   {
-    "id": "firecracker-microvms",
-    "title": "Firecracker MicroVMs",
-    "kind": "book",
-    "status": "archived",
-    "score": 72,
-    "ratings": [
-      4,
-      4,
-      3,
-      3,
-      3,
-      4
-    ],
-    "source": "https://books.apple.com/us/book/firecracker-microvms/id6760399478",
-    "reason": "A narrow operational guide with provisional depth. Revisit isolation through a primary runtime source.",
-    "summary": "Keep for a VM provisioning project; provisional.",
-    "details": "Trex Team (~242 pp). MicroVM lifecycle, networking, isolation, snapshots. Build: microVM lifecycle API.",
-    "previousScore": 74,
-    "previousRatings": [
-      4,
-      4,
-      3,
-      4,
-      3,
-      4
-    ]
-  },
-  {
     "id": "production-sqlite",
     "title": "Production SQLite",
     "kind": "book",
