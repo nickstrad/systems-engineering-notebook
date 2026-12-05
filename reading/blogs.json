@@ -799,7 +799,7 @@
     "id": "redpanda-r2",
     "title": "R2: The engine of engines",
     "kind": "blog",
-    "status": "candidate",
+    "status": "potential",
     "author": "Alexander Gallego",
     "year": 2026,
     "source": "https://www.redpanda.com/blog/r2-the-engine-of-engines",
@@ -808,7 +808,7 @@
     "ai": "Generate the simulation harness, specs and proof tactics.",
     "evidence": "For each claimed layer, name a bug class it catches and one it cannot, and say what a seed replay proves.",
     "minutes": "30–45 min; reread as skills develop",
-    "reason": "Reader-named north star for designing and testing a system end to end. Advanced for now; revisit after the Raft, FoundationDB and ShardStore reads. Vendor announcement: the results are self-reported.",
+    "reason": "Reader interest: shows how TLA+, Lean and deterministic simulation testing can push AI-driven development to the cutting edge. Vendor announcement: the results are self-reported.",
     "score": 86,
     "ratings": [
       5,
