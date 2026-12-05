@@ -38,3 +38,13 @@ Twenty-two books moved to the archive, each with its reason: surplus transaction
 Smaller sources replace them. PostgreSQL 14 Internals and TCP Congestion Control: A Systems Approach are candidates. Architecture of a Database System and Learn TLA+ joined the short queue. Database Design and Implementation, Latency, Performance Analysis and Tuning on Modern CPUs and the Firecracker NSDI paper are in Potential. Ratings for the additions draw on publisher contents and reviews, not a full reading.
 
 Chunk Management and Balancing stays in Potential, re-rated from 78 to 63 after the reader supplied a text sample. The sample reads as a survey; no independent listing of the book was found.
+
+## December 2026 distributed and object-storage re-rank
+
+The reader clarified the goal: distributed systems depth first, single-node skill alongside it, and a practical lean toward composing platforms from proven parts. The trim above had tilted toward single-node database internals and left no distributed book after the current one. The catalog also held no primary reading on consensus or object-storage-native design.
+
+The long queue now alternates. DDIA 2nd edition leads because the authors reworked it around object storage and the control, data and compute plane split. Database Internals, Patterns of Distributed Systems, PostgreSQL 14 Internals, Streaming Systems, Systems Performance and Property-Based Testing follow. Concurrency Control and Recovery closes the queue as the one theory text. Performance Modeling moved to Potential, and Replication: Theory and Practice returned there from the archive.
+
+The short queue opens with Raft, the SlateDB design docs and How Convex Works. It then mixes production designs (FoundationDB, Aurora DSQL, S3, turbopuffer, SQLite in Durable Objects, Redpanda, WarpStream, Firecracker) with independent evidence (Elle, Jepsen on Redpanda, the S3 ShardStore validation paper). Eleven earlier short reads moved to Potential. Litestream, DuckLake, Delta Lake, Restate and OpenData are in Potential.
+
+Two candidates sit outside the queues. The MIT 6.5840 labs are the hands-on companion in Go. Redpanda’s R2 post is the reader’s north star for combining simulation, TLA+ and Lean; it is advanced for now. Ratings for all additions come from the sources’ own descriptions, several of them vendor-written, not from a full reading.

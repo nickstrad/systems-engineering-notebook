@@ -1,30 +1,34 @@
 {
   "long": [
+    "ddia-2",
     "database-internals",
-    "ccr",
+    "patterns-distributed-systems",
+    "postgresql-14-internals",
     "streaming-systems",
     "systems-performance",
-    "performance-modeling",
-    "proper"
+    "proper",
+    "ccr"
   ],
   "short": [
+    "raft",
+    "slatedb-design",
+    "how-convex-works",
     "elle-inferring-isolation-anomalies-from-experimental-observations",
-    "dataflow-model",
+    "turbopuffer-architecture",
+    "foundationdb-paper",
+    "sqlite-in-durable-objects",
     "architecture-of-a-database-system",
-    "query-optimizers",
-    "tail-at-scale",
+    "s3-warfield",
+    "jepsen-redpanda",
+    "dataflow-model",
+    "aurora-dsql-paper",
+    "shardstore",
     "duckdb-external-aggregation",
-    "dbsp",
+    "firecracker-nsdi",
     "metastable-failures-in-the-wild",
-    "morsel-parallelism",
-    "bbr",
-    "finding-crash-consistency-bugs-with-bounded-black-box-crash-testing",
-    "property-based-testing-with-proper-chapter",
-    "how-amazon-web-services-uses-formal-methods",
+    "warpstream-zero-disks",
+    "tail-at-scale",
     "learn-tla",
-    "flight-recorder-in-go-1-25",
-    "canarying-releases-chapter",
-    "dostoevsky-better-space-time-trade-offs-for-lsm-tree-based-key-value-stores-via-adaptive-removal-of-superfluous-merging",
-    "testing-time-and-other-asynchronicities"
+    "redpanda-how-it-works"
   ]
 }

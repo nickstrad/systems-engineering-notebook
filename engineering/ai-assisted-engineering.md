@@ -48,7 +48,7 @@ Exercise crashes, restarts, partitions, slow disks, CPU throttling, memory press
 
 ## 5. Current learning roadmap
 
-Finish *Introduction to Reliable and Secure Distributed Programming*. Next, build depth in storage and recovery internals, transaction histories and isolation, event-time streaming, then performance measurement and queueing. Use short reads to connect those topics to independent oracles, real overload behavior and runtime diagnostics. See the [ordered queues](../reading/queues.json).
+Finish *Introduction to Reliable and Secure Distributed Programming*. Next, alternate distributed design (replication, consensus, object-storage-native systems) with single-node internals (storage, recovery, PostgreSQL), then streaming and performance measurement. Redpanda’s [R2 post](https://www.redpanda.com/blog/r2-the-engine-of-engines) is a long-range reference for combining simulation, TLA+ and Lean. Use short reads to connect those topics to independent oracles, real overload behavior and runtime diagnostics. See the [ordered queues](../reading/queues.json).
 
 ### Longer-term goal — operate a small paid developer platform
 

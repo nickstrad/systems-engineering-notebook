@@ -3,7 +3,7 @@
     "id": "performance-modeling",
     "title": "Performance Modeling and Design of Computer Systems: Queueing Theory in Action",
     "kind": "book",
-    "status": "candidate",
+    "status": "potential",
     "source": "https://www.cambridge.org/core/books/performance-modeling-and-design-of-computer-systems/743BEBB137B781EDBAFD807D8F7965DF",
     "author": "Mor Harchol-Balter",
     "summary": "Connect arrival processes, service-time distributions and scheduling to capacity and latency.",
@@ -21,7 +21,8 @@
       5,
       5,
       4
-    ]
+    ],
+    "reason": "Moved out of the long queue in favour of practical measurement first. Return to the operational laws and single-server chapters when capacity planning is the task."
   },
   {
     "id": "streaming-systems",
@@ -552,7 +553,7 @@
     "id": "patterns-distributed-systems",
     "title": "Patterns of Distributed Systems",
     "kind": "book",
-    "status": "potential",
+    "status": "candidate",
     "score": 88,
     "ratings": [
       5,
@@ -563,7 +564,7 @@
       3
     ],
     "source": "https://martinfowler.com/books/patterns-distributed.html",
-    "reason": "Use after selected protocol chapters when an implementation pattern adds specificity.",
+    "reason": "Promoted as the implementation-level sequel to the current book: replicated log, leases, quorums, fencing and clocks as buildable patterns. Pair with the MIT 6.5840 labs.",
     "summary": "Bridge theory and implementation; build one pattern at a time and test failure assumptions. Previously discussed; reading status not inferred.",
     "details": "Unmesh Joshi (2023)",
     "previousScore": 91,
@@ -812,24 +813,24 @@
     "id": "ddia-2",
     "title": "Designing Data-Intensive Applications, 2nd ed.",
     "kind": "book",
-    "status": "potential",
-    "score": 79,
+    "status": "candidate",
+    "score": 85,
     "ratings": [
       5,
       5,
       3,
+      4,
       3,
-      2,
-      3
+      4
     ],
     "source": "https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/",
-    "reason": "Compare changed sections against the repeatedly read first edition.",
+    "reason": "Promoted: the authors describe the revision as reworked around object storage as a replicated remote service and the split of control, data and compute planes. Read the changed material against the first edition.",
     "summary": "Read only changed material on cloud data architectures and newer technologies; first edition read repeatedly.",
     "details": "Kleppmann and Riccomini (2026)",
-    "previousScore": 75,
+    "previousScore": 79,
     "previousRatings": [
       5,
-      4,
+      5,
       3,
       3,
       2,
@@ -1310,6 +1311,34 @@
       4,
       4,
       1
+    ]
+  },
+  {
+    "id": "replication-theory",
+    "title": "Replication: Theory and Practice",
+    "kind": "book",
+    "status": "potential",
+    "score": 79,
+    "ratings": [
+      5,
+      5,
+      4,
+      2,
+      2,
+      2
+    ],
+    "source": "https://link.springer.com/book/10.1007/978-3-642-11294-2",
+    "reason": "Restored from the archive: the theory sequel to the current distributed programming book. Selected chapters on state-machine replication only.",
+    "summary": "Specialization/reference after current algorithms; overlaps DDIA and current book.",
+    "details": "Charron-Bost, Pedone, Schiper (eds.)",
+    "previousScore": 79,
+    "previousRatings": [
+      5,
+      5,
+      4,
+      2,
+      2,
+      2
     ]
   }
 ]

@@ -67,7 +67,7 @@
     "id": "property-based-testing-with-proper-chapter",
     "title": "Property-Based Testing with PropEr",
     "kind": "chapter",
-    "status": "candidate",
+    "status": "potential",
     "score": 93,
     "ratings": [
       5,
@@ -89,7 +89,8 @@
       4,
       5,
       2
-    ]
+    ],
+    "reason": "Displaced from the short queue by the distributed and object-storage track. Promote when its mechanism is the next study."
   },
   {
     "id": "how-sqlite-is-tested",
@@ -124,7 +125,7 @@
     "id": "canarying-releases-chapter",
     "title": "Canarying Releases",
     "kind": "chapter",
-    "status": "candidate",
+    "status": "potential",
     "score": 91,
     "ratings": [
       5,
@@ -146,7 +147,8 @@
       5,
       4,
       5
-    ]
+    ],
+    "reason": "Displaced from the short queue by the distributed and object-storage track. Promote when its mechanism is the next study."
   },
   {
     "id": "deterministic-simulation-testing",
@@ -210,7 +212,7 @@
     "id": "flight-recorder-in-go-1-25",
     "title": "Flight Recorder in Go 1.25",
     "kind": "blog",
-    "status": "candidate",
+    "status": "potential",
     "score": 90,
     "ratings": [
       4,
@@ -232,7 +234,8 @@
       5,
       5,
       3
-    ]
+    ],
+    "reason": "Displaced from the short queue by the distributed and object-storage track. Promote when its mechanism is the next study."
   },
   {
     "id": "duckdb-sorting",
@@ -262,7 +265,7 @@
     "id": "testing-time-and-other-asynchronicities",
     "title": "Testing Time (and other asynchronicities)",
     "kind": "blog",
-    "status": "candidate",
+    "status": "potential",
     "score": 89,
     "ratings": [
       5,
@@ -284,7 +287,8 @@
       5,
       5,
       2
-    ]
+    ],
+    "reason": "Displaced from the short queue by the distributed and object-storage track. Promote when its mechanism is the next study."
   },
   {
     "id": "aws-load-shedding",
@@ -477,6 +481,342 @@
       4,
       4,
       2
+    ]
+  },
+  {
+    "id": "slatedb-design",
+    "title": "SlateDB design documentation",
+    "kind": "doc",
+    "status": "candidate",
+    "author": "SlateDB contributors",
+    "year": 2026,
+    "source": "https://slatedb.io/docs/design/overview/",
+    "summary": "An embedded LSM engine whose only durable state is in object storage: batched writes to limit PUT cost, a manifest updated by conditional writes, writer epochs to fence zombie writers, and caching for reads.",
+    "decision": "Decide the durability point of a write and how a single writer is enforced without a coordinator.",
+    "ai": "Build a small service on the Go or Rust bindings.",
+    "evidence": "Start a second writer against the same path and confirm the first is fenced; measure write latency against flush interval.",
+    "minutes": "45–60 min",
+    "reason": "Reader-named tool. The clearest worked example of the object-storage-native pattern.",
+    "score": 89,
+    "ratings": [
+      5,
+      5,
+      3,
+      5,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "how-convex-works",
+    "title": "How Convex Works",
+    "kind": "blog",
+    "status": "candidate",
+    "author": "Sujay Jayakar",
+    "year": 2024,
+    "source": "https://stack.convex.dev/how-convex-works",
+    "summary": "An append-only transaction log of document versions, deterministic functions with optimistic concurrency control, and subscriptions invalidated by read sets.",
+    "decision": "Decide what a transaction reads and how a read set drives both conflict detection and reactive updates.",
+    "ai": "Prototype a read-set tracker over a versioned key-value store.",
+    "evidence": "Construct two racing transactions and state which commits and which subscription refires.",
+    "minutes": "40–60 min",
+    "reason": "Reader-named system; shows composing a platform from a log, a JavaScript runtime and an existing database.",
+    "score": 87,
+    "ratings": [
+      5,
+      5,
+      3,
+      4,
+      4,
+      4
+    ]
+  },
+  {
+    "id": "turbopuffer-architecture",
+    "title": "turbopuffer architecture",
+    "kind": "doc",
+    "status": "candidate",
+    "author": "turbopuffer",
+    "year": 2026,
+    "source": "https://turbopuffer.com/docs/architecture",
+    "summary": "Object storage as the source of truth for a search service: a write-ahead log committed to the object store, asynchronous indexing, and SSD and memory caches on stateless nodes. The vendor reports cold and warm query latencies.",
+    "decision": "Decide which latency and consistency to promise when the first query after failover reads object storage.",
+    "ai": "Model cost per namespace for cold and warm data.",
+    "evidence": "Compare cold and cached query latency in a small prototype and reconcile with the documented trade-off.",
+    "minutes": "20–30 min",
+    "reason": "Reader-named system. Pair with https://turbopuffer.com/blog/turbopuffer.",
+    "score": 83,
+    "ratings": [
+      5,
+      4,
+      3,
+      4,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "sqlite-in-durable-objects",
+    "title": "Zero-latency SQLite storage in every Durable Object",
+    "kind": "blog",
+    "status": "candidate",
+    "author": "Kenton Varda",
+    "year": 2024,
+    "source": "https://blog.cloudflare.com/sqlite-in-durable-objects",
+    "summary": "Colocating application code with an embedded SQLite database per object and replicating its write-ahead log for durability and point-in-time recovery.",
+    "decision": "Decide when one small database per tenant or entity beats a shared cluster.",
+    "ai": "Prototype a per-tenant SQLite service with log shipping.",
+    "evidence": "Kill the process after acknowledging a write and check the write survives restore.",
+    "minutes": "30–45 min",
+    "reason": "Reader-named pattern: embedded engines as a platform foundation. Pair with Litestream.",
+    "score": 87,
+    "ratings": [
+      5,
+      5,
+      3,
+      4,
+      4,
+      4
+    ]
+  },
+  {
+    "id": "s3-warfield",
+    "title": "Building and operating a pretty big storage system called S3",
+    "kind": "blog",
+    "status": "candidate",
+    "author": "Andy Warfield",
+    "year": 2023,
+    "source": "https://www.allthingsdistributed.com/2023/07/building-and-operating-a-pretty-big-storage-system.html",
+    "summary": "How S3 handles heat across drives, durability review, and the organisational side of operating storage at scale.",
+    "decision": "Decide what the object store beneath a design does and does not promise.",
+    "ai": "Summarise placement and durability mechanisms.",
+    "evidence": "State the failure and workload assumptions behind spreading load across drives.",
+    "minutes": "30–40 min",
+    "reason": "The foundation every object-storage-native design depends on.",
+    "score": 84,
+    "ratings": [
+      5,
+      4,
+      4,
+      3,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "jepsen-redpanda",
+    "title": "Jepsen: Redpanda 21.10.1",
+    "kind": "blog",
+    "status": "candidate",
+    "author": "Kyle Kingsbury",
+    "year": 2022,
+    "source": "https://jepsen.io/analyses/redpanda-21.10.1",
+    "summary": "An independent safety analysis of a Raft-based Kafka-compatible log: workloads, faults, the anomalies found and what transactions actually guarantee.",
+    "decision": "Decide which delivery and transaction guarantees an application can rely on.",
+    "ai": "Reproduce one workload with a local cluster and fault injection.",
+    "evidence": "Read a reported anomaly and explain the history that violates the claimed guarantee.",
+    "minutes": "45–60 min",
+    "reason": "Applies the Elle oracle to a streaming platform named by the reader.",
+    "score": 89,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "warpstream-zero-disks",
+    "title": "Zero Disks is Better (for Kafka)",
+    "kind": "blog",
+    "status": "candidate",
+    "author": "Richard Artoul",
+    "year": 2024,
+    "source": "https://www.warpstream.com/blog/zero-disks-is-better-for-kafka",
+    "summary": "The argument for stateless agents writing directly to object storage with a separate metadata store, trading latency for elasticity and simpler operations.",
+    "decision": "Decide whether a workload can accept object-store latency in exchange for stateless scaling.",
+    "ai": "Estimate request cost and latency for a batch interval.",
+    "evidence": "Compute PUT cost and end-to-end latency at a chosen batch size and compare with a disk-based broker.",
+    "minutes": "20–30 min",
+    "reason": "The object-storage pattern applied to logs. Vendor argument; read critically.",
+    "score": 82,
+    "ratings": [
+      5,
+      4,
+      3,
+      4,
+      4,
+      4
+    ]
+  },
+  {
+    "id": "redpanda-how-it-works",
+    "title": "How Redpanda Works",
+    "kind": "doc",
+    "status": "candidate",
+    "author": "Redpanda",
+    "year": 2026,
+    "source": "https://docs.redpanda.com/current/get-started/architecture/",
+    "summary": "Thread-per-core execution, a Raft group per partition, and tiered storage to object stores behind the Kafka protocol.",
+    "decision": "Decide partitioning, replication factor and acknowledgement settings for a platform event log.",
+    "ai": "Stand up a local cluster and producer and consumer clients.",
+    "evidence": "Kill a leader during produce with acks=all and check no acknowledged record is lost.",
+    "minutes": "30–45 min",
+    "reason": "Reader-named tool. Read after Raft.",
+    "score": 80,
+    "ratings": [
+      4,
+      5,
+      3,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "mit-6-5840",
+    "title": "MIT 6.5840 Distributed Systems labs",
+    "kind": "doc",
+    "status": "candidate",
+    "author": "MIT PDOS",
+    "year": 2026,
+    "source": "https://pdos.csail.mit.edu/6.824/schedule.html",
+    "summary": "Lab sequence in Go: MapReduce, a key/value server, Raft, and a fault-tolerant and sharded key/value service, with a provided test suite and paper schedule.",
+    "decision": "Own the invariants and debugging of a replicated log implementation.",
+    "ai": "Generate scaffolding and log tooling; write the protocol logic yourself.",
+    "evidence": "Pass the course tests repeatedly under the race detector and explain each failure found on the way.",
+    "minutes": "Multi-week lab; one lab per one to two weeks",
+    "reason": "Hands-on companion to Patterns of Distributed Systems, in Go. Not in a queue because it is a lab, not a reading.",
+    "score": 94,
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      1
+    ]
+  },
+  {
+    "id": "litestream-how-it-works",
+    "title": "Litestream: How it works",
+    "kind": "doc",
+    "status": "potential",
+    "author": "Ben Johnson",
+    "year": 2026,
+    "source": "https://litestream.io/how-it-works/",
+    "summary": "Streaming SQLite write-ahead log frames to object storage for continuous backup and restore.",
+    "decision": "Decide the acceptable data-loss window for a single-node embedded database.",
+    "ai": "Configure replication to a local object store.",
+    "evidence": "Measure lost writes after a hard kill at a given sync interval.",
+    "minutes": "15–25 min",
+    "reason": "Promote with the Durable Objects post when building on SQLite.",
+    "score": 78,
+    "ratings": [
+      4,
+      4,
+      3,
+      5,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "ducklake",
+    "title": "DuckLake: SQL as a Lakehouse Format",
+    "kind": "blog",
+    "status": "potential",
+    "author": "DuckDB",
+    "year": 2025,
+    "source": "https://duckdb.org/2025/05/27/ducklake.html",
+    "summary": "Puts lakehouse table metadata in a transactional SQL database while data files stay in object storage.",
+    "decision": "Decide between metadata-in-object-store and metadata-in-database designs.",
+    "ai": "Set up DuckLake over a local object store.",
+    "evidence": "Run concurrent commits and compare behaviour with the Delta Lake log.",
+    "minutes": "20–30 min",
+    "reason": "Embedded analytics over object storage. Promote with Delta Lake.",
+    "score": 81,
+    "ratings": [
+      5,
+      4,
+      3,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "restate-durable-execution",
+    "title": "Restate: Durable Execution",
+    "kind": "doc",
+    "status": "potential",
+    "author": "Restate",
+    "year": 2026,
+    "source": "https://docs.restate.dev/concepts/durable_execution",
+    "summary": "Journaling each step of a handler and replaying the journal after failure so completed steps are not repeated.",
+    "decision": "Decide which side effects need journaling and what determinism the handler must keep.",
+    "ai": "Write a small workflow with injected crashes.",
+    "evidence": "Crash between two steps and confirm the first side effect is not repeated.",
+    "minutes": "20–30 min",
+    "reason": "Durable execution is a common platform building block. Vendor documentation.",
+    "score": 75,
+    "ratings": [
+      4,
+      4,
+      3,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "opendata",
+    "title": "OpenData documentation",
+    "kind": "doc",
+    "status": "potential",
+    "author": "OpenData contributors",
+    "year": 2026,
+    "source": "https://www.opendata.dev/",
+    "summary": "A family of databases (timeseries, log, vector) sharing a SlateDB storage layer, single-writer per partition, on object storage.",
+    "decision": "Decide how much of a database to share across products built on one storage foundation.",
+    "ai": "Run one of the databases locally.",
+    "evidence": "Check the single-writer-per-partition claim by starting a competing writer.",
+    "minutes": "20–30 min",
+    "reason": "Reader-named project; young, with vendor-only benchmarks. Read after the SlateDB design docs.",
+    "score": 71,
+    "ratings": [
+      4,
+      4,
+      2,
+      4,
+      4,
+      3
+    ]
+  },
+  {
+    "id": "redpanda-r2",
+    "title": "R2: The engine of engines",
+    "kind": "blog",
+    "status": "candidate",
+    "author": "Alexander Gallego",
+    "year": 2026,
+    "source": "https://www.redpanda.com/blog/r2-the-engine-of-engines",
+    "summary": "Redpanda’s new shared runtime: C++23 coroutines on a thread-per-core reactor with a pluggable completion source (io_uring, kqueue or a simulation source with a virtual clock and seeded PRNG), TLA+ specs for concurrency, Lean proofs for arithmetic, and an explicit error algebra. The post reports about 40 non-trivial faults stopped before mainline and a scheduler deadlock found by the checks.",
+    "decision": "Decide which layer of evidence (simulation, model checking, proof, explicit errors) covers which class of fault in a new system.",
+    "ai": "Generate the simulation harness, specs and proof tactics.",
+    "evidence": "For each claimed layer, name a bug class it catches and one it cannot, and say what a seed replay proves.",
+    "minutes": "30–45 min; reread as skills develop",
+    "reason": "Reader-named north star for designing and testing a system end to end. Advanced for now; revisit after the Raft, FoundationDB and ShardStore reads. Vendor announcement: the results are self-reported.",
+    "score": 86,
+    "ratings": [
+      5,
+      4,
+      5,
+      3,
+      4,
+      3
     ]
   }
 ]

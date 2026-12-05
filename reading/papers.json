@@ -55,7 +55,7 @@
     "id": "dbsp",
     "title": "DBSP: Automatic Incremental View Maintenance for Rich Query Languages",
     "kind": "paper",
-    "status": "candidate",
+    "status": "potential",
     "source": "https://arxiv.org/abs/2203.16684",
     "author": "Mihai Budiu, Frank McSherry, Leonid Ryzhyk and Val Tannen",
     "summary": "Express updates as streams and derive incremental query maintenance.",
@@ -73,7 +73,8 @@
       5,
       4,
       3
-    ]
+    ],
+    "reason": "Displaced from the short queue by the distributed and object-storage track. Promote when its mechanism is the next study."
   },
   {
     "id": "elle-inferring-isolation-anomalies-from-experimental-observations",
@@ -107,7 +108,7 @@
     "id": "finding-crash-consistency-bugs-with-bounded-black-box-crash-testing",
     "title": "Finding Crash-Consistency Bugs with Bounded Black-Box Crash Testing",
     "kind": "paper",
-    "status": "candidate",
+    "status": "potential",
     "score": 96,
     "ratings": [
       5,
@@ -129,13 +130,14 @@
       5,
       4,
       3
-    ]
+    ],
+    "reason": "Displaced from the short queue by the distributed and object-storage track. Promote when its mechanism is the next study."
   },
   {
     "id": "query-optimizers",
     "title": "How Good Are Query Optimizers, Really?",
     "kind": "paper",
-    "status": "candidate",
+    "status": "potential",
     "source": "https://www.vldb.org/pvldb/vol9/p204-leis.pdf",
     "author": "Viktor Leis et al.",
     "summary": "A controlled investigation of cardinality estimates, cost models and join enumeration.",
@@ -153,7 +155,8 @@
       5,
       4,
       3
-    ]
+    ],
+    "reason": "Displaced from the short queue by the distributed and object-storage track. Promote when its mechanism is the next study."
   },
   {
     "id": "tail-at-scale",
@@ -183,7 +186,7 @@
     "id": "bbr",
     "title": "BBR: Congestion-Based Congestion Control",
     "kind": "paper",
-    "status": "candidate",
+    "status": "potential",
     "source": "https://research.google/pubs/bbr-congestion-based-congestion-control-2/",
     "author": "Neal Cardwell et al.",
     "summary": "Understand the original bandwidth-and-RTT model for congestion control.",
@@ -201,13 +204,14 @@
       5,
       4,
       3
-    ]
+    ],
+    "reason": "Displaced from the short queue by the distributed and object-storage track. Promote when its mechanism is the next study."
   },
   {
     "id": "dostoevsky-better-space-time-trade-offs-for-lsm-tree-based-key-value-stores-via-adaptive-removal-of-superfluous-merging",
     "title": "Dostoevsky: Better Space-Time Trade-Offs for LSM-Tree Based Key-Value Stores via Adaptive Removal of Superfluous Merging",
     "kind": "paper",
-    "status": "candidate",
+    "status": "potential",
     "score": 92,
     "ratings": [
       5,
@@ -229,7 +233,8 @@
       5,
       5,
       3
-    ]
+    ],
+    "reason": "Displaced from the short queue by the distributed and object-storage track. Promote when its mechanism is the next study."
   },
   {
     "id": "finding-and-reproducing-heisenbugs-in-concurrent-programs",
@@ -264,7 +269,7 @@
     "id": "morsel-parallelism",
     "title": "Morsel-Driven Parallelism",
     "kind": "paper",
-    "status": "candidate",
+    "status": "potential",
     "source": "https://db.in.tum.de/~leis/papers/morsels.pdf",
     "author": "Viktor Leis et al.",
     "summary": "Understand pipeline scheduling, workload skew and NUMA locality.",
@@ -282,13 +287,14 @@
       5,
       4,
       2
-    ]
+    ],
+    "reason": "Displaced from the short queue by the distributed and object-storage track. Promote when its mechanism is the next study."
   },
   {
     "id": "how-amazon-web-services-uses-formal-methods",
     "title": "How Amazon Web Services Uses Formal Methods",
     "kind": "paper",
-    "status": "candidate",
+    "status": "potential",
     "score": 89,
     "ratings": [
       5,
@@ -310,7 +316,8 @@
       4,
       5,
       3
-    ]
+    ],
+    "reason": "Displaced from the short queue by the distributed and object-storage track. Promote when its mechanism is the next study."
   },
   {
     "id": "architecture-of-a-database-system",
@@ -341,7 +348,7 @@
     "id": "firecracker-nsdi",
     "title": "Firecracker: Lightweight Virtualization for Serverless Applications",
     "kind": "paper",
-    "status": "potential",
+    "status": "candidate",
     "author": "Alexandru Agache et al.",
     "year": 2020,
     "source": "https://www.usenix.org/conference/nsdi20/presentation/agache",
@@ -350,7 +357,7 @@
     "ai": "Script microVM boot and density measurements.",
     "evidence": "Measure boot time and per-VM memory overhead and compare with the paper’s reported figures.",
     "minutes": "35–50 min",
-    "reason": "Primary source to read before the Firecracker MicroVMs book.",
+    "reason": "Promoted: sandboxes and function isolation are a named interest. Primary source before any Firecracker book.",
     "score": 83,
     "ratings": [
       5,
@@ -361,5 +368,129 @@
       5
     ],
     "details": "NSDI 2020"
+  },
+  {
+    "id": "raft",
+    "title": "In Search of an Understandable Consensus Algorithm (Extended Version)",
+    "kind": "paper",
+    "status": "candidate",
+    "author": "Diego Ongaro and John Ousterhout",
+    "year": 2014,
+    "source": "https://raft.github.io/raft.pdf",
+    "summary": "Leader election, log replication, safety argument, membership change and log compaction for a replicated state machine.",
+    "decision": "Decide what a committed entry means and which timeouts and persistence points the safety argument depends on.",
+    "ai": "Implement the RPC handlers and a test harness.",
+    "evidence": "Check election safety and log matching under partitions and restarts with a linearizability checker over client histories.",
+    "minutes": "60–90 min; two sittings",
+    "reason": "Consensus was absent from the catalog. Pairs with the MIT 6.5840 Raft lab.",
+    "score": 91,
+    "ratings": [
+      5,
+      5,
+      4,
+      5,
+      4,
+      2
+    ],
+    "details": "USENIX ATC 2014, extended version"
+  },
+  {
+    "id": "foundationdb-paper",
+    "title": "FoundationDB: A Distributed Unbundled Transactional Key Value Store",
+    "kind": "paper",
+    "status": "candidate",
+    "author": "Jingyu Zhou et al.",
+    "year": 2021,
+    "source": "https://doi.org/10.1145/3448016.3457559",
+    "summary": "Separates transaction management, logging and storage into independently scaled roles, with optimistic concurrency, fast recovery as the failure path, and deterministic simulation as the test strategy.",
+    "decision": "Decide which roles to unbundle and whether recovery or steady-state replication handles failures.",
+    "ai": "Sketch the commit path and a toy resolver.",
+    "evidence": "Trace one transaction through proxy, resolver, log and storage and state what each failure does to in-flight commits.",
+    "minutes": "60–80 min; two sittings",
+    "reason": "A production design that layered products build on, and the origin of the simulation testing already studied.",
+    "score": 93,
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      4,
+      3
+    ],
+    "details": "SIGMOD 2021"
+  },
+  {
+    "id": "aurora-dsql-paper",
+    "title": "Aurora DSQL: Scalable, Multi-Region OLTP",
+    "kind": "paper",
+    "status": "candidate",
+    "author": "Marc Brooker et al.",
+    "year": 2026,
+    "source": "https://arxiv.org/abs/2607.13276",
+    "summary": "A PostgreSQL-compatible database decomposed into Firecracker-isolated query processors, adjudicators running optimistic concurrency control, a journal and storage, with snapshot isolation across regions.",
+    "decision": "Decide where to place conflict detection and durability when reusing an existing SQL engine.",
+    "ai": "Summarise the commit protocol as a sequence diagram.",
+    "evidence": "Explain which component decides commit order and what a region failure leaves unavailable.",
+    "minutes": "60–80 min",
+    "reason": "Shows building on PostgreSQL and Firecracker instead of from scratch. Author summary: https://www.brooker.co.za/blog/2026/07/19/dsql-paper.html",
+    "score": 87,
+    "ratings": [
+      5,
+      5,
+      3,
+      4,
+      4,
+      4
+    ]
+  },
+  {
+    "id": "shardstore",
+    "title": "Using Lightweight Formal Methods to Validate a Key-Value Storage Node in Amazon S3",
+    "kind": "paper",
+    "status": "candidate",
+    "author": "James Bornholt et al.",
+    "year": 2021,
+    "source": "https://www.cs.utexas.edu/~bornholt/papers/shardstore-sosp21.pdf",
+    "summary": "Executable reference models checked against the implementation with property-based testing, crash-consistency checks and stateless model checking, maintained by engineers who are not formal-methods specialists.",
+    "decision": "Choose the reference model and which properties each checking technique covers.",
+    "ai": "Write the reference model and generators.",
+    "evidence": "Seed a known bug and confirm the property test finds and minimises it.",
+    "minutes": "50–70 min",
+    "reason": "Practical verification for a storage node. Takes the short-queue place of How Amazon Web Services Uses Formal Methods.",
+    "score": 89,
+    "ratings": [
+      5,
+      4,
+      5,
+      4,
+      4,
+      3
+    ],
+    "details": "SOSP 2021"
+  },
+  {
+    "id": "delta-lake",
+    "title": "Delta Lake: High-Performance ACID Table Storage over Cloud Object Stores",
+    "kind": "paper",
+    "status": "potential",
+    "author": "Michael Armbrust et al.",
+    "year": 2020,
+    "source": "https://vldb.org/pvldb/vol13/p3411-armbrust.pdf",
+    "summary": "ACID tables from a transaction log kept in the object store itself, compacted into Parquet checkpoints, with optimistic commits.",
+    "decision": "Decide whether table metadata lives in the object store or a separate catalog.",
+    "ai": "Build a toy log-structured table over a local object store.",
+    "evidence": "Run two concurrent writers and check exactly one wins each log position.",
+    "minutes": "45–60 min",
+    "reason": "Promote with DuckLake when lakehouse metadata is the study.",
+    "score": 81,
+    "ratings": [
+      5,
+      4,
+      3,
+      4,
+      4,
+      3
+    ],
+    "details": "PVLDB 13(12)"
   }
 ]

@@ -506,34 +506,6 @@
     ]
   },
   {
-    "id": "replication-theory",
-    "title": "Replication: Theory and Practice",
-    "kind": "book",
-    "status": "archived",
-    "score": 79,
-    "ratings": [
-      5,
-      5,
-      4,
-      2,
-      2,
-      2
-    ],
-    "source": "https://link.springer.com/book/10.1007/978-3-642-11294-2",
-    "reason": "Overlaps the current distributed programming book.",
-    "summary": "Specialization/reference after current algorithms; overlaps DDIA and current book.",
-    "details": "Charron-Bost, Pedone, Schiper (eds.)",
-    "previousScore": 79,
-    "previousRatings": [
-      5,
-      5,
-      4,
-      2,
-      2,
-      2
-    ]
-  },
-  {
     "id": "managing-gigabytes",
     "title": "Managing Gigabytes: Compressing and Indexing Documents and Images, 2nd edition",
     "kind": "book",
