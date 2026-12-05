@@ -63,6 +63,10 @@ input {
 .repo-link {
   color: #a35339;
 }
+.topbar nav a.active {
+  border-bottom: 2px solid #a35339;
+  padding-bottom: 6px;
+}
 .hero {
   padding: 38px 6% 26px;
   min-height: 570px;
@@ -149,6 +153,9 @@ h1 em {
 }
 .hero-copy a span {
   color: #a35339;
+}
+.hero-copy a {
+  margin: 0 28px 12px 0;
 }
 .section-wrap {
   max-width: 1500px;

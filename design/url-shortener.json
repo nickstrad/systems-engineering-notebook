@@ -1,0 +1,156 @@
+{
+  "slug": "url-shortener",
+  "title": "Designing a URL shortener",
+  "date": "2026-12-05",
+  "summary": "Start from the traffic numbers, then grow a tiny redirect service into something that survives a read-heavy internet.",
+  "system": "URL shortener",
+  "level": "intermediate",
+  "tags": ["caching", "storage", "id-generation"],
+  "blocks": [
+    {
+      "type": "overview",
+      "lede": "A URL shortener looks trivial, and that is exactly why it teaches well: the **numbers** decide the design.",
+      "prompt": "Design a service that turns a long URL into a short link and redirects visitors who open it. Assume 100 million new links a month and a 100:1 read-to-write ratio.",
+      "learn": [
+        "How to turn a product prompt into **requirements and traffic numbers**",
+        "Why the read path, not the write path, shapes the architecture",
+        "How `base62` IDs, caches and a key-value store fit together"
+      ]
+    },
+    {
+      "type": "section",
+      "heading": "Requirements first",
+      "body": [
+        "Before drawing boxes, write down what the system must do and what it may **not** do. Functional needs are small; the non-functional ones carry the weight.",
+        {
+          "list": [
+            "Create a short link for a long URL",
+            "Redirect a short link to its target in under 50 ms at the 99th percentile",
+            "Links should not be guessable or reusable by accident"
+          ]
+        },
+        "Everything else (custom aliases, analytics, expiry) is a later refinement. See [the original discussion](https://en.wikipedia.org/wiki/URL_shortening) for a longer list."
+      ]
+    },
+    {
+      "type": "widget",
+      "kind": "estimator",
+      "title": "Back-of-envelope capacity",
+      "intro": "Move the sliders and watch the load and storage figures change. The formulas are the whole point.",
+      "inputs": [
+        { "id": "new_per_month", "label": "New links per month", "min": 1000000, "max": 10000000000, "step": 1000000, "default": 100000000, "unit": "links", "scale": "log" },
+        { "id": "read_ratio", "label": "Reads per write", "min": 1, "max": 1000, "step": 1, "default": 100, "scale": "log" },
+        { "id": "bytes_per_link", "label": "Bytes per stored link", "min": 100, "max": 2000, "step": 50, "default": 500, "unit": "B" }
+      ],
+      "outputs": [
+        { "id": "writes_per_sec", "label": "Write rate", "formula": "new_per_month / (30 * 24 * 3600)", "format": "rate", "unit": "writes" },
+        { "id": "reads_per_sec", "label": "Read rate", "formula": "writes_per_sec * read_ratio", "format": "rate", "unit": "redirects", "note": "Reads are what the cache has to absorb." },
+        { "id": "storage_5y", "label": "Storage over five years", "formula": "new_per_month * 12 * 5 * bytes_per_link", "format": "bytes" },
+        { "id": "hot_set", "label": "Cache for the hottest 20% of one year", "formula": "new_per_month * 12 * bytes_per_link * 0.2", "format": "bytes", "note": "A **small hot set** serves most traffic and fits in memory." },
+        { "id": "hit_target", "label": "Cache hit target", "formula": "0.95", "format": "percent" }
+      ]
+    },
+    {
+      "type": "code",
+      "language": "http",
+      "code": "POST /v1/links\n{ \"url\": \"https://example.com/a/very/long/path\" }\n\n201 Created\n{ \"short\": \"https://sho.rt/aZ3kQ9\" }",
+      "caption": "The write API is one call. The redirect is a plain `GET /<id>` returning `301` or `302`."
+    },
+    {
+      "type": "diagram",
+      "title": "System context",
+      "level": "context",
+      "caption": "Who talks to the shortener, and which outside systems it depends on.",
+      "nodes": [
+        { "id": "user", "label": "Visitor", "kind": "person", "description": "Opens a short link in a browser.", "col": 0, "row": 0 },
+        { "id": "owner", "label": "Link owner", "kind": "person", "description": "Creates and shares short links.", "col": 0, "row": 1 },
+        { "id": "shortener", "label": "URL shortener", "kind": "system", "description": "Creates short links and redirects to targets.", "col": 1, "row": 0 },
+        { "id": "scanner", "label": "Safe browsing", "kind": "external", "tech": "HTTPS API", "description": "Flags malicious target URLs.", "col": 2, "row": 0 }
+      ],
+      "edges": [
+        { "from": "user", "to": "shortener", "label": "Follows short link", "tech": "HTTPS" },
+        { "from": "owner", "to": "shortener", "label": "Creates links" },
+        { "from": "shortener", "to": "scanner", "label": "Checks target URLs" }
+      ]
+    },
+    {
+      "type": "diagram",
+      "title": "Containers",
+      "level": "container",
+      "caption": "Inside the shortener: a stateless API in front of a cache and a key-value store.",
+      "nodes": [
+        { "id": "visitor", "label": "Visitor", "kind": "person", "description": "Follows short links.", "col": 0, "row": 1 },
+        { "id": "api", "label": "Redirect API", "kind": "container", "tech": "Go service", "description": "Resolves IDs and creates links.", "col": 1, "row": 1 },
+        { "id": "cache", "label": "Cache", "kind": "database", "tech": "Redis", "description": "Hot ID to URL mappings.", "col": 2, "row": 0 },
+        { "id": "store", "label": "Link store", "kind": "database", "tech": "Key-value store", "description": "Durable source of truth.", "col": 2, "row": 2 },
+        { "id": "events", "label": "Click events", "kind": "queue", "tech": "Log", "description": "Async analytics feed.", "col": 3, "row": 1 },
+        { "id": "worker", "label": "Aggregator", "kind": "component", "tech": "Batch job", "description": "Rolls clicks into counts.", "col": 3, "row": 2 }
+      ],
+      "edges": [
+        { "from": "visitor", "to": "api", "label": "GET /id", "tech": "HTTPS" },
+        { "from": "api", "to": "cache", "label": "Reads first" },
+        { "from": "api", "to": "store", "label": "Falls back to" },
+        { "from": "api", "to": "events", "label": "Emits clicks" },
+        { "from": "events", "to": "worker", "label": "Consumed by" }
+      ],
+      "boundaries": [
+        { "label": "URL shortener", "nodes": ["api", "cache", "store", "events", "worker"] }
+      ]
+    },
+    {
+      "type": "tradeoffs",
+      "heading": "Generating the short ID",
+      "options": ["Hash and truncate", "Counter + base62", "Random ID"],
+      "dimensions": [
+        { "name": "Collisions", "values": ["Possible; needs retry", "None by construction", "Rare; check on insert"] },
+        { "name": "Guessable", "values": ["No", "**Yes** unless shuffled", "No"] },
+        { "name": "Coordination", "values": ["None", "Counter must be shared", "None"] }
+      ],
+      "verdict": "A block-allocated counter with a reversible shuffle keeps IDs short and unique without collision retries."
+    },
+    {
+      "type": "widget",
+      "kind": "stepper",
+      "title": "Following a short link",
+      "intro": "Step through what happens on a redirect, and where the time goes.",
+      "steps": [
+        { "title": "Request arrives", "actor": "Visitor", "body": "The browser sends `GET /aZ3kQ9` to the nearest edge." },
+        { "title": "Cache lookup", "actor": "Redirect API", "body": "The API asks the cache for the ID. A **hit** answers in about a millisecond." },
+        { "title": "Store fallback", "actor": "Link store", "body": "On a miss the API reads the store and refills the cache." },
+        { "title": "Redirect", "actor": "Redirect API", "body": "The API replies `302` with the target URL and emits a click event." }
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "pitfall",
+      "title": "301 or 302?",
+      "body": "A `301` is cached by browsers forever, so you lose the click events and cannot change the target. Prefer `302` unless you truly never need either."
+    },
+    {
+      "type": "callout",
+      "tone": "interview",
+      "body": "State your **assumptions out loud** and do the arithmetic before reaching for sharding. Interviewers reward a number that drives a decision."
+    },
+    {
+      "type": "callout",
+      "tone": "insight",
+      "body": "Read-heavy and *immutable* data is the easiest thing to cache: once an ID maps to a URL it never changes."
+    },
+    {
+      "type": "glossary",
+      "heading": "Terms used here",
+      "terms": [
+        { "term": "base62", "definition": "An encoding of numbers using `0-9`, `a-z` and `A-Z`.", "why": "Seven characters cover over three trillion IDs." },
+        { "term": "Cache hit ratio", "definition": "The share of requests answered from the cache without touching the store.", "why": "It sets how much load the store ever sees." },
+        { "term": "Key-value store", "definition": "A database that maps an opaque key to a value.", "why": "Link lookups are always by ID, so no joins are needed." }
+      ]
+    },
+    {
+      "type": "references",
+      "items": [
+        { "title": "Designing Data-Intensive Applications", "url": "https://dataintensive.net/", "note": "Chapters on partitioning and replication explain the scaling steps." },
+        { "title": "Bitly engineering blog", "url": "https://word.bitly.com/", "note": "Production notes from a large link shortener." }
+      ]
+    }
+  ]
+}
