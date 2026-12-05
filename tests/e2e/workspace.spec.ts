@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { signInOwner } from "./support/owner";
 
 test("a learner creates and resumes a conversation across browser contexts", async ({ page, browser }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Open local workspace" }).click();
+  await signInOwner(page);
   await expect(page.getByRole("heading", { name: "Saved conversations" })).toBeVisible();
   await page.getByLabel("Title").fill("Failure detection notes");
   await page.getByRole("button", { name: "Create conversation" }).click();
@@ -16,6 +18,7 @@ test("a learner creates and resumes a conversation across browser contexts", asy
   try {
     const otherPage = await independentContext.newPage();
     await otherPage.goto(threadUrl);
+    await signInOwner(otherPage);
     await expect(otherPage.getByRole("heading", { name: "Failure detection notes" })).toBeVisible();
     await otherPage.getByRole("link", { name: "All conversations" }).click();
     await otherPage.getByRole("link", { name: "Failure detection notes" }).click();
@@ -52,6 +55,7 @@ test("the demo design still supports saving and accepting a revision", async ({ 
 
 test("a reading grounds a retried answer, opens a citation and persists with a takeaway", async ({ page }) => {
   await page.goto("/#/local/workspace");
+  await signInOwner(page);
   await page.getByLabel("Title").fill("Reading and fencing");
   await page.getByRole("button", { name: "Create conversation" }).click();
   await expect(page.getByRole("heading", { name: "Reading and fencing" })).toBeVisible();

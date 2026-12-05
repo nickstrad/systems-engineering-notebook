@@ -18,18 +18,23 @@ Use Node.js 22.13+ or 24+.
 
 ```sh
 npm ci
+npm run owner:provision
 npm run dev
 ```
+
+Before provisioning, set `LAB_AUTH_SECRET` to a random secret of at least 32 characters in the server environment or the ignored `.env.development.local` file. Retain it for later sessions. Supply `LAB_OWNER_EMAIL` and `LAB_OWNER_PASSWORD` for the bootstrap command. Use a password between 12 and 128 characters, then remove the bootstrap password from the environment or file. Provisioning is a one-time operation for the configured SQLite database.
+
+Sign in with that owner account to open the Local workspace. The fake-data demo remains available without signing in. Direct links to local conversations and investigations return to their original view after sign-in.
 
 Open [127.0.0.1:5173](http://127.0.0.1:5173). **Local workspace** stores conversations, turns and takeaways in `.data/workspace.sqlite`. Add readings by pasting text or uploading a UTF-8 text or Markdown file up to 64 KiB. Select a reading for a grounded question or leave the selection blank for a source-free question. Open citations to inspect the passages. A conversation can open one engineering item with accepted design history, pinned experiment briefs, reported or illustrative runs, evidence gate reviews and a learner-reviewed synthesis. Project links record a repository and exact commit. Reported runs are manually supplied.
 
 Brief exports contain the saved brief and its exact accepted design version. The SHA-256 in the export is computed over the UTF-8 bytes of `JSON.stringify(content)`. The demo walkthroughs store their changes in the current browser.
 
-Vite serves the workspace API on loopback during development and local preview. Use `npm run build` for the client bundle and `npm run preview` for the local preview.
+Vite serves the workspace API on loopback during development and local preview. Use `npm run build` for the client bundle and `npm run preview` for the local preview. Provide the same `LAB_AUTH_SECRET` and any custom SQLite or reading paths in the environment when using preview, which reads production-mode configuration files.
 
 Set server configuration in the environment or `.env.development.local`. `LAB_DB_PATH` overrides the SQLite path. Reading originals use a `readings` directory next to the database unless `LAB_BLOB_ROOT` is set. `LAB_MODEL_MODE` defaults to `fixture`. The gateway configuration accepts `AI_GATEWAY_API_KEY` or `AI_API` and defaults to `google/gemini-2.5-flash-lite` through `LAB_MODEL_ID`. `LAB_MODEL_TIMEOUT_MS`, `LAB_MODEL_MAX_OUTPUT_TOKENS`, and `LAB_MODEL_MAX_INPUT_CHARS` control model limits. Fixture mode answers locally with canned examples. Set `LAB_MODEL_MODE=gateway` to send the question, relevant conversation history and excerpts from the selected reading through Vercel AI Gateway. Answers appear after generation completes. Token streaming is deferred.
 
-Run `npm test` for repository and API tests. Run `npx playwright install chromium` once, then `npm run test:e2e` for the browser walkthrough against a temporary SQLite database.
+Run `npm test` for repository and API tests. Run `npx playwright install chromium` once, then `npm run test:e2e` for the browser walkthrough against temporary SQLite and reading storage with a test-only owner and fixture answers.
 
 ## Notebook archive
 

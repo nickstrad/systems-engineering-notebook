@@ -1,4 +1,6 @@
+import { randomBytes } from "node:crypto";
 import { defineConfig } from "@playwright/test";
+import { testOwner } from "./tests/e2e/support/owner";
 
 const url = "http://127.0.0.1:4713";
 
@@ -8,6 +10,11 @@ export default defineConfig({
   webServer: {
     command: "npm run dev -- --mode test --port 4713 --strictPort",
     url,
+    env: {
+      LAB_TEST_AUTH_SECRET: randomBytes(32).toString("hex"),
+      LAB_TEST_OWNER_EMAIL: testOwner.email,
+      LAB_TEST_OWNER_PASSWORD: testOwner.password,
+    },
     reuseExistingServer: false,
   },
 });

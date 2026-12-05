@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { signInOwner } from "./support/owner";
 
 test("an investigation preserves revisions, a pinned brief, evidence reviews and synthesis across reload", async ({ page, browser }) => {
   await page.goto("/#/local/workspace");
+  await signInOwner(page);
   await page.getByLabel("Title").fill("Stale writes discussion");
   await page.getByRole("button", { name: "Create conversation" }).click();
   await page.getByRole("link", { name: "Create engineering item" }).click();
@@ -30,6 +32,7 @@ test("an investigation preserves revisions, a pinned brief, evidence reviews and
   try {
     const editor = await other.newPage();
     await editor.goto(page.url());
+    await signInOwner(editor);
     await editor.locator("article").filter({ has: editor.getByRole("heading", { name: "Proposal 1 · based on v1" }) })
       .getByRole("button", { name: "Accept revision" }).click();
     await expect(editor.getByRole("heading", { name: "Accepted design · v2" })).toBeVisible();

@@ -153,3 +153,6 @@ dt { font-weight: 700; } dd + dt { margin-top: .55rem; }
 .item-artifacts { min-inline-size: 0; max-width: 68rem; }
 .item-artifacts .form { max-width: 58rem; }
 .manifest-example { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem; background: #f0efe4; margin-block: .7rem; }
+
+.owner-sign-in { max-width: 28rem; }
+.owner-actions { justify-content: flex-end; margin-block-end: 1rem; }

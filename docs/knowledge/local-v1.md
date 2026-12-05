@@ -15,3 +15,9 @@ Use `npm run test:e2e` for the disposable on-disk SQLite path. The wrapper injec
 ## Reading and chat
 
 Text and Markdown are retained as immutable blobs. A reading retry reuses the same client ID and succeeds only for the same content and metadata. The conversation validates cited passage IDs against the passages actually passed to its provider. A failed turn is kept and retried under the same ID with a new attempt. Versioned answers safely omit invalid widgets or show a text summary when one is supplied. The gateway adapter is buffered and opt-in. Tests exercised the fixture provider and made no external calls.
+
+## Investigation integrity
+
+An investigation is updated with compare-and-swap in SQLite. A proposal preserves its original base revision while the view refetches. A reviewed gate is scoped to the exact design version, experiment brief version, project commit and run used for the verdict. Reissuing the brief with a different criterion makes the earlier result stale, even when the design and commit stay the same. The browser suite exercises proposal rebase across two contexts and checks the reviewed synthesis after reload.
+
+The SeaweedFS probe also drove five concurrent pairs of conditional PUTs with `If-None-Match: *` and distinct fixture content. Each pair selected one creator, and the bytes read back matched that creator. The app adapter can use conditional PUT plus exact byte comparison on replay. This probe covers the cached SeaweedFS build and loopback configuration.

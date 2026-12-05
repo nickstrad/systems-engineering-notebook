@@ -49,7 +49,7 @@ export function parseServerConfig(env: NodeJS.ProcessEnv, mode: string, root: st
   };
 }
 
-export function loadServerConfig(mode: string, root: string) {
+export function loadServerEnvironment(mode: string, root: string) {
   const env = { ...process.env };
   if (mode !== "test") {
     loadDotenv({
@@ -58,5 +58,5 @@ export function loadServerConfig(mode: string, root: string) {
       quiet: true,
     });
   }
-  return parseServerConfig(env, mode, root);
+  return env;
 }

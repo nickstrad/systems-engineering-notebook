@@ -7,15 +7,19 @@ import { investigationCommand, itemInput } from "./investigation.ts";
 import type { InvestigationStore } from "./investigation-store.ts";
 import { maxReadingBytes } from "./readings.ts";
 
-const trpc = initTRPC.context<{ conversations: ConversationRepository; discussion?: DiscussionService; investigations?: InvestigationStore }>().create();
+const trpc = initTRPC.context<{ conversations: ConversationRepository; ownerId: string | null; discussion?: DiscussionService; investigations?: InvestigationStore }>().create();
 const conversationInput = z.object({ conversationId });
 const readingId = z.uuid();
-const discussion = trpc.procedure.use(({ ctx, next }) => {
+const owner = trpc.procedure.use(({ ctx, next }) => {
+  if (!ctx.ownerId) throw new TRPCError({ code: "UNAUTHORIZED" });
+  return next({ ctx: { ownerId: ctx.ownerId } });
+});
+const discussion = owner.use(({ ctx, next }) => {
   if (!ctx.discussion) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
   return next({ ctx: { discussion: ctx.discussion } });
 });
 
-const investigations = trpc.procedure.use(({ ctx, next }) => {
+const investigations = owner.use(({ ctx, next }) => {
   if (!ctx.investigations) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
   return next({ ctx: { investigations: ctx.investigations } });
 });
@@ -58,13 +62,13 @@ export const appRouter = trpc.router({
     })).mutation(({ ctx, input }) => ctx.discussion.saveTakeaway(input.conversationId, input.id, input.text)),
   }),
   conversations: trpc.router({
-    list: trpc.procedure.query(({ ctx }) => ctx.conversations.list()),
-    get: trpc.procedure.input(z.object({ id: conversationId })).query(({ ctx, input }) => {
+    list: owner.query(({ ctx }) => ctx.conversations.list()),
+    get: owner.input(z.object({ id: conversationId })).query(({ ctx, input }) => {
       const conversation = ctx.conversations.find(input.id);
       if (!conversation) throw new TRPCError({ code: "NOT_FOUND" });
       return conversation;
     }),
-    create: trpc.procedure
+    create: owner
       .input(z.object({ id: conversationId, title: conversationTitle }))
       .mutation(({ ctx, input }) => {
         const conversation = ctx.conversations.create({ ...input, createdAt: new Date().toISOString() });

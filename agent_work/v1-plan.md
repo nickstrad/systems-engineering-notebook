@@ -17,6 +17,9 @@ Source of truth for decisions, slice acceptance, and review status. The [deliver
 | 2026-12-05 | Astra separated owner access (R3) and Docker persistence (R4) so both boundaries can be reviewed and verified independently. |
 | 2026-12-05 | R2 review identified brief criteria as a missing gate scope and stale editor bases after refetch. Sol is applying both before acceptance. |
 | 2026-12-05 | R2 reviewed clean after startup, brief pin, stale-draft and test locator fixes. Astra independently passed production build, 12 unit/property tests and five browser tests. |
+| 2026-12-05 | R2 committed as f2d16d1. R3 started with Sol on Better Auth owner access. |
+| 2026-12-05 | R3 review found non-idempotent test owner initialization across restart. Sol added exact fixture owner verification on reopen and retained one-time production provisioning. |
+| 2026-12-05 | R3 reviewed clean after fixture-owner restart repair. Astra passed the build, 16 unit/property tests and seven authenticated Playwright tests. |
 
 ## 1. Goal
 
@@ -47,7 +50,8 @@ Deliver a local V1 for reading, asking questions, practicing systems reasoning a
 | Built | R0 durable workspace | `0ffc2dc`, reviewed and verified with disposable SQLite. |
 | Built | R1 reading and Q&A | Cited turns, optional widgets, retry, and takeaways. Answers are buffered in this V1. |
 | Built | R2 engineering investigation | Reviewed design history, exact run and gate scope, durable synthesis, pause/resume. |
-| Next | R3 owner access, R4 Docker persistence | Sequential reviewed commits recommended by Astra. |
+| Built | R3 owner access | SQLite-backed Better Auth and authenticated offline coverage. |
+| Next | R4 Docker persistence | Adapter and restart verification. |
 | Deferred | Hosted deployment and full historical import | Validate the local V1 first. |
 
 ## 9. APIs and contracts

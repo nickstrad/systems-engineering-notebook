@@ -71,7 +71,7 @@ test("repeated creation attempts preserve the original record and leave one row 
 test("router exposes typed missing and conflicting conversation errors", async () => {
   const { repository, close } = openConversationRepository(":memory:");
   try {
-    const caller = appRouter.createCaller({ conversations: repository });
+    const caller = appRouter.createCaller({ conversations: repository, ownerId: "test-owner" });
     const id = randomUUID();
     const result = <T>(operation: () => Promise<T>) =>
       Effect.tryPromise({ try: operation, catch: (error) => {
