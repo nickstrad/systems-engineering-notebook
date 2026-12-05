@@ -10,6 +10,9 @@ Source of truth for decisions, slice acceptance, and review status. The [deliver
 | 2026-12-05 | R0 started with Sol. Docker daemon and cached PostgreSQL/SeaweedFS images available. Initial committed baseline is `7b2cbdf`. The builder/reviewer roles are available under `.claude/agents`. |
 | 2026-12-05 | R0 review found that direct Playwright execution could select developer SQLite and that the Node minimum needed to match node:sqlite. Sent both fixes to Sol. |
 | 2026-12-05 | R0 reviewed clean. Astra independently passed four unit/property tests and three Playwright tests after both fixes. Ready to land R0. |
+| 2026-12-05 | R0 committed as 0ffc2dc. R1 started with Sol on the durable Local workspace. |
+| 2026-12-05 | Disposable Docker probe passed authenticated PostgreSQL SQL and byte-identical SeaweedFS S3 PUT/GET over loopback. Application adapters remain R3. |
+| 2026-12-05 | R1 reviewed clean after upload replay/version/disclosure changes. Build, nine unit/property tests and four Playwright tests independently passed. Gateway is buffered; no live provider calls were made. |
 
 ## 1. Goal
 
@@ -37,8 +40,9 @@ Deliver a local V1 for reading, asking questions, practicing systems reasoning a
 | Status | Item | Notes |
 | --- | --- | --- |
 | Built | Responsive Vite walkthroughs and typed fake widget descriptions | Existing prototype through `7b2cbdf`. |
-| In flight | R0 durable workspace | Starts the local app's server-backed path. |
-| Next | R1 reading and Q&A, R2 engineering investigation, R3 owner access and Docker verification | Sequential reviewed commits. |
+| Built | R0 durable workspace | `0ffc2dc`, reviewed and verified with disposable SQLite. |
+| Built | R1 reading and Q&A | Cited turns, optional widgets, retry, and takeaways. Answers are buffered in this V1. |
+| Next | R2 engineering investigation, R3 owner access and Docker verification | Sequential reviewed commits. |
 | Deferred | Hosted deployment and full historical import | Validate the local V1 first. |
 
 ## 9. APIs and contracts

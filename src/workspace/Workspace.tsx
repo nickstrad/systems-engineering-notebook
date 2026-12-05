@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, type FormEvent } from "react";
 import { Action, go, Heading, Panel, readForm } from "../prototype/ui";
 import { useTRPC } from "./api";
+import { Discussion } from "./Discussion";
 
 export const localWorkspacePath = "/local/workspace";
 
@@ -76,7 +77,11 @@ function useLocalConversation(id: string) {
   }));
 }
 
-function ConversationView({ conversation }: { conversation: ReturnType<typeof useLocalConversation> }) {
+type ReadingLocation = { reading?: string; passage?: string };
+
+function ConversationView({ conversation, reading, passage }: ReadingLocation & {
+  conversation: ReturnType<typeof useLocalConversation>;
+}) {
   const code = conversation.error?.data?.code;
   const missing = code === "NOT_FOUND" || code === "BAD_REQUEST";
   return <>
@@ -89,11 +94,12 @@ function ConversationView({ conversation }: { conversation: ReturnType<typeof us
     </>}
     {conversation.data && <>
       <Heading title={conversation.data.title} />
-      <Panel title="Messages"><p>No messages yet.</p></Panel>
+      <Discussion key={conversation.data.id} conversationId={conversation.data.id}
+        path={threadPath(conversation.data.id)} reading={reading} passage={passage} />
     </>}
   </>;
 }
 
-export function LocalConversation({ id }: { id: string }) {
-  return <ConversationView conversation={useLocalConversation(id)} />;
+export function LocalConversation({ id, ...readingLocation }: { id: string } & ReadingLocation) {
+  return <ConversationView conversation={useLocalConversation(id)} {...readingLocation} />;
 }

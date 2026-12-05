@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ViewProps } from "./Study";
 import { EventList } from "./ui";
 import type { WidgetDescription, WidgetProgress } from "./widget-fixtures";
@@ -73,4 +74,10 @@ export function WidgetBlock({ widget, id, session, change }: ViewProps & { widge
   return <WidgetView widget={widget} progress={session.widgets[id] ?? {}} update={(patch) => change((current) => ({
     widgets: { ...current.widgets, [id]: { ...current.widgets[id], ...patch } },
   }))} />;
+}
+
+export function InteractiveWidget({ widget }: { widget: WidgetDescription }) {
+  const [progress, setProgress] = useState<WidgetProgress>({});
+  return <WidgetView widget={widget} progress={progress}
+    update={(patch) => setProgress((current) => ({ ...current, ...patch }))} />;
 }

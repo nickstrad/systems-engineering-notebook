@@ -21,11 +21,11 @@ npm ci
 npm run dev
 ```
 
-Open [127.0.0.1:5173](http://127.0.0.1:5173). **Local workspace** creates and resumes conversations in `.data/workspace.sqlite`. The demo walkthroughs store their changes in the current browser.
+Open [127.0.0.1:5173](http://127.0.0.1:5173). **Local workspace** stores conversations, turns and takeaways in `.data/workspace.sqlite`. Add readings by pasting text or uploading a UTF-8 text or Markdown file up to 64 KiB. Select a reading for a grounded question or leave the selection blank for a source-free question. Open citations to inspect the passages. The demo walkthroughs store their changes in the current browser.
 
 Vite serves the workspace API on loopback during development and local preview. Use `npm run build` for the client bundle and `npm run preview` for the local preview.
 
-Set server configuration in the environment or `.env.development.local`. `LAB_DB_PATH` overrides the SQLite path. `LAB_MODEL_MODE` defaults to `fixture`. The gateway configuration accepts `AI_GATEWAY_API_KEY` or `AI_API` and defaults to `google/gemini-2.5-flash-lite` through `LAB_MODEL_ID`. `LAB_MODEL_TIMEOUT_MS`, `LAB_MODEL_MAX_OUTPUT_TOKENS`, and `LAB_MODEL_MAX_INPUT_CHARS` control model limits. This workspace slice only stores conversation records.
+Set server configuration in the environment or `.env.development.local`. `LAB_DB_PATH` overrides the SQLite path. Reading originals use a `readings` directory next to the database unless `LAB_BLOB_ROOT` is set. `LAB_MODEL_MODE` defaults to `fixture`. The gateway configuration accepts `AI_GATEWAY_API_KEY` or `AI_API` and defaults to `google/gemini-2.5-flash-lite` through `LAB_MODEL_ID`. `LAB_MODEL_TIMEOUT_MS`, `LAB_MODEL_MAX_OUTPUT_TOKENS`, and `LAB_MODEL_MAX_INPUT_CHARS` control model limits. Fixture mode answers locally with canned examples. Set `LAB_MODEL_MODE=gateway` to send the question, relevant conversation history and excerpts from the selected reading through Vercel AI Gateway. Answers appear after generation completes. Token streaming is deferred.
 
 Run `npm test` for repository and API tests. Run `npx playwright install chromium` once, then `npm run test:e2e` for the browser walkthrough against a temporary SQLite database.
 

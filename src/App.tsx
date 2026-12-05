@@ -107,7 +107,7 @@ export default function App() {
       <p className="demo-label">{isLocalWorkspace ? "Saved on this computer" : "Fake data prototype"}</p>
     </header>
     <main className="content" id="workspace-content" tabIndex={-1}>
-      {localThreadId !== undefined ? <LocalConversation id={localThreadId} /> : tab ? <Item {...props} tab={tab} path={path} from={getItemTab(params.get("from"))} /> : pages[route] ?? <><Heading title="View unavailable" /><Action to="/">Open walkthroughs</Action></>}
+      {localThreadId !== undefined ? <LocalConversation id={localThreadId} reading={params.get("reading") ?? undefined} passage={params.get("passage") ?? undefined} /> : tab ? <Item {...props} tab={tab} path={path} from={getItemTab(params.get("from"))} /> : pages[route] ?? <><Heading title="View unavailable" /><Action to="/">Open walkthroughs</Action></>}
     </main>
   </div>;
 }

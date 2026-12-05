@@ -2,6 +2,10 @@ import { createHTTPHandler } from "@trpc/server/adapters/standalone";
 import type { Connect, Plugin, ResolvedConfig } from "vite";
 import { loadServerConfig } from "./config.ts";
 import { openConversationRepository } from "./conversations.ts";
+import { createDiscussionRepository } from "./discussions.ts";
+import { createDiscussionService } from "./discussion-service.ts";
+import { createAnswerModel } from "./model.ts";
+import { localReadingBlobs, maxReadingBytes } from "./readings.ts";
 import { appRouter } from "./router.ts";
 
 const apiBasePath = "/api/trpc/";
@@ -10,13 +14,16 @@ const loopbackHost = /^(127\.0\.0\.1|localhost)(:\d+)?$/i;
 export function workspaceServer(): Plugin {
   function mount(config: ResolvedConfig, middlewares: Connect.Server, httpServer: NodeJS.EventEmitter | null) {
     const env = loadServerConfig(config.mode, config.root);
-    const { repository, close } = openConversationRepository(env.databasePath);
+    const { database, repository, close } = openConversationRepository(env.databasePath);
+    httpServer?.once("close", close);
+    const discussion = createDiscussionService(repository, createDiscussionRepository(database),
+      localReadingBlobs(env.blobRoot), createAnswerModel(env.model), env.model);
     const handleRequest = createHTTPHandler({
       basePath: apiBasePath,
       router: appRouter,
-      createContext: () => ({ conversations: repository }),
+      createContext: () => ({ conversations: repository, discussion }),
+      maxBodySize: maxReadingBytes * 7,
     });
-    httpServer?.once("close", close);
     middlewares.use((request, response, next) => {
       if (!request.url?.startsWith(apiBasePath)) return next();
       const { host, origin } = request.headers;

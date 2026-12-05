@@ -54,7 +54,7 @@ export function openConversationRepository(path: string) {
       ),
     };
 
-    return { repository, close: () => database.close() };
+    return { database, repository, close: () => database.close() };
   } catch (error) {
     database.close();
     throw error;

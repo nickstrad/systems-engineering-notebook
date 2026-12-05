@@ -136,3 +136,15 @@ dt { font-weight: 700; } dd + dt { margin-top: .55rem; }
 @media (min-width: 52rem) {
   .workspace-columns { grid-template-columns: minmax(14rem, 2fr) minmax(20rem, 3fr); align-items: start; }
 }
+
+.discussion-layout { display: grid; gap: 1rem; }
+.discussion-layout > * { min-width: 0; }
+.discussion-turn > * + * { margin-block-start: .5rem; }
+.discussion-turn + .discussion-turn { border-top: 1px solid var(--color-rule); padding-block-start: .8rem; }
+.reading-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.citation-list { display: flex; gap: 1rem; flex-wrap: wrap; }
+.citation-list a { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (min-width: 64rem) {
+  .discussion-layout { grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); }
+}

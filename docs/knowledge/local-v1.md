@@ -3,3 +3,11 @@
 Automated verification uses a temporary SQLite database, canned model replies, and loopback application traffic. The test environment must bypass local dotenv files and prevent selection of the live gateway adapter. A developer may choose the real server-side gateway adapter for manual use. `AI_API` or `AI_GATEWAY_API_KEY` is an ignored server environment setting. The proposed low-cost default is `google/gemini-2.5-flash-lite`.
 
 The final Docker slice should attempt the local PostgreSQL and SeaweedFS path. The local Docker daemon and cached service images were available at kickoff. That observation does not establish that the adapters have passed their contract tests. Keep disposable SQLite for browser tests and a local fallback. Production targets Vercel, Neon, R2, and one Better Auth email/password account.
+
+## Docker service probe
+
+A disposable loopback probe passed for cached `chrislusf/seaweedfs:4.54` and `postgres:18.7-alpine`. Start SeaweedFS with `mini -ip.bind=0.0.0.0 -dir=/data`, a fixture access key and secret, and `S3_BUCKET` for the bucket. Publish only S3 port 8333 on host loopback. The AWS CLI created and read an object with matching bytes. The PostgreSQL endpoint accepted a password-authenticated SQL connection and returned the expected result. The probe containers were removed. Application adapter verification belongs to R3.
+
+## Playwright storage
+
+Use `npm run test:e2e` for the disposable on-disk SQLite path. The wrapper injects `LAB_TEST_DB_PATH`; direct Playwright defaults to in-memory SQLite. Test mode disregards the developer `LAB_DB_PATH`, dotenv files, and gateway credentials. R0 verified both forms independently and reproduced isolation with an unusable developer database path. Node 22.13 or newer in the 22.x series provides unflagged `node:sqlite`.

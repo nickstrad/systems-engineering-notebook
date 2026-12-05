@@ -14,10 +14,12 @@
     "test:e2e": "node --experimental-strip-types tests/run-e2e.ts"
   },
   "dependencies": {
+    "@ai-sdk/gateway": "^4.0.163",
     "@tanstack/react-query": "^5.108.5",
     "@trpc/client": "^11.36.5",
     "@trpc/server": "^11.36.5",
     "@trpc/tanstack-react-query": "^11.36.5",
+    "ai": "^7.1.1",
     "dotenv": "^18.0.10",
     "effect": "^4.2.0",
     "react": "^19.2.8",

@@ -6,7 +6,11 @@ import { join } from "node:path";
 const directory = mkdtempSync(join(tmpdir(), "lab-e2e-"));
 try {
   const result = spawnSync("playwright", ["test", ...process.argv.slice(2)], {
-    env: { ...process.env, LAB_TEST_DB_PATH: join(directory, "workspace.sqlite") },
+    env: {
+      ...process.env,
+      LAB_TEST_DB_PATH: join(directory, "workspace.sqlite"),
+      LAB_TEST_BLOB_ROOT: join(directory, "readings"),
+    },
     stdio: "inherit",
   });
   if (result.error) throw result.error;
