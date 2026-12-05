@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { delayedWrite } from "./fencing";
 
 export const itemTabs = ["discuss", "design", "properties", "experiments", "build", "synthesis"] as const;
 export type ItemTab = (typeof itemTabs)[number];
@@ -7,21 +8,26 @@ export const reading = "Leases and fencing";
 export const initialExcerpt = "A worker may pause until after its lease expires. A fencing token lets the destination reject an operation from an earlier lease holder once it has accepted a newer token.";
 export const initialDesign = "The coordinator issues a monotonically increasing token on every grant. The destination atomically checks each token against the highest accepted token before applying a write.";
 export const initialBrief = {
-  hypothesis: "A lease check in the worker is enough to prevent stale writes.",
+  hypothesis: delayedWrite.fixtureHypothesis,
   baseline: "Check the lease before sending a write.",
   variant: "Check the fencing token at the destination during the write.",
-  workload: "Two workers, one protected key, and a delayed write after a simulated worker pause.",
-  oracle: "Compare the write history with independently captured ownership changes.",
+  workload: "Two workers and one protected key. Delay A’s write until after the destination accepts B’s write.",
+  oracle: "Scan the destination write history in application order. Compare each accepted token with the highest previously accepted token.",
   acceptance: "Zero writes from older tokens after a higher token has been accepted.",
 };
 export type Brief = typeof initialBrief;
 export type Gate = "staleWrites" | "recovery" | "soak";
 export type Verdict = "Pass" | "Fail" | "Inconclusive";
-export type Evidence = { revision: number; reviewed: boolean };
+export type Evidence = { revision: number; reviewed: boolean; interpretation?: string };
 
 const initialSession = {
   linkedSource: true,
-  sourceText: initialExcerpt,
+  recoveredSource: null as string | null,
+  recoveredLinked: false,
+  prediction: "",
+  practiceOpen: false,
+  note: "",
+  noteDraft: "",
   readingStatus: "Reading",
   draft: "",
   messages: [] as string[],
@@ -46,7 +52,13 @@ export function useSession() {
   const [session, setSession] = useState<Session>(() => {
     try {
       const saved = localStorage.getItem(storageKey);
-      return saved ? { ...initialSession, ...JSON.parse(saved) } : initialSession;
+      if (!saved) return initialSession;
+      const { sourceText, ...previous } = JSON.parse(saved) as Partial<Session> & { sourceText?: string };
+      return {
+        ...initialSession,
+        recoveredSource: sourceText && sourceText !== initialExcerpt ? sourceText : null,
+        ...previous,
+      };
     } catch {
       return initialSession;
     }

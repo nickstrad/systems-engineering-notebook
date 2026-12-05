@@ -1,9 +1,11 @@
 import { useState } from "react";
 import type { ViewProps } from "./Study";
+import { FencingTimeline } from "./fencing";
 import { Action, Heading, Panel, readForm } from "./ui";
 
 export function Design({ session, change }: ViewProps) {
   const [workers, setWorkers] = useState(4);
+  const [newerWrite, setNewerWrite] = useState(true);
   const version = session.revisions.length;
   const accepted = session.revisions[version - 1];
   return <>
@@ -17,6 +19,18 @@ export function Design({ session, change }: ViewProps) {
       </label>
       <p>Illustrative: {workers * 250} writes/s at 250 writes/s per worker, before retries.</p>
       <Action to="/items/proposal">Review a revision</Action>
+    </Panel>
+    <Panel title="Explore the write order">
+      <label>What happens before A’s delayed write?<select
+        value={newerWrite ? "accepted" : "granted"} onChange={(event) => setNewerWrite(event.target.value === "accepted")}>
+        <option value="accepted">Destination accepts B’s write</option>
+        <option value="granted">Coordinator grants B a token</option>
+      </select></label>
+      <FencingTimeline newerWrite={newerWrite} />
+      <p role="status">{newerWrite
+        ? "Fenced destination rejects A: it recorded token 2."
+        : "Fenced destination can accept A: its highest accepted token is still 1."}</p>
+      <a href="#/items/properties">Inspect the safety property</a>
     </Panel>
     <Panel title="Version history">
       {session.revisions.map((revision, index) => <details key={index}>
@@ -76,7 +90,7 @@ export function Properties({ session }: ViewProps) {
     <p>After the destination accepts a newer token, it rejects writes carrying older tokens.</p>
     <dl>
       <dt>Assumption</dt><dd>The destination checks and applies the token in the same atomic operation.</dd>
-      <dt>Oracle</dt><dd>Compare accepted writes with the independent ownership trace.</dd>
+      <dt>Oracle</dt><dd>Scan the destination write history in application order. A violation is an accepted token lower than a token the destination previously accepted.</dd>
       <dt>Evidence</dt><dd>{evidence
         ? (evidence.revision !== version ? `Stale · linked to v${evidence.revision}` : evidence.reviewed ? "Reviewed illustrative run" : "Awaiting review")
         : "Unassessed"}</dd>

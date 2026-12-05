@@ -4,15 +4,27 @@ A slice starts from a learner’s intent and includes the screens where they sta
 
 | Slice | Connected views | Review outcome |
 | --- | --- | --- |
-| Study and synthesize · F01, F03, F04, F10, F11 | Workspace → discussion → source inspector → item creation review → item discussion → synthesis → item list | Keep a conversation without creating an item. Open a citation, create an item explicitly, review a synthesis, pause it, find it in the list, and resume it. Retry a sample interrupted turn without re-entering the question. |
+| Study and synthesize · F01, F03, F04, F10, F11 | Workspace → discussion → source inspector → item creation review → item discussion → synthesis → item list | Ask a question and save a takeaway without creating an item. Try an optional prediction and transfer question. If creating an item, reopen the intended tab, review a synthesis, and pause and resume it. Retry a sample interrupted turn without re-entering the question. |
 | Specify and revise · F04, F05 | Item → design and estimator → proposal comparison → version history → properties | Accept a revision, reject another, and try saving against the previous base. Resolve the stale proposal and confirm that earlier accepted content is still inspectable. |
 | Experiment and evaluate · F06, F07 | Item experiments or Lab → brief editor → export → manifest review → run detail → linked property | Export the saved spec revision, try an unresolved manifest, attach the sample run, and review the failed hypothesis. Revise the design and find the older run from the current property. |
 | Build and review gates · F08, F09 | Item Build → project handoff → pinned package export → acceptance gates → exact run → operational limits | Link the sample implementation, review the stale-write gate against its matching fixture, and see that recovery and soak remain unassessed. Try another project revision to check that it cannot inherit that verdict. |
-| Recover a source · F02, F12 | Library → reading record → failed extraction → pasted recovery → source inspector → discussion citation | Confirm a reading-status change, recover a passage, and see that the existing citation opens the recovered text. |
+| Recover a source · F02, F12 | Library → reading record → failed extraction → pasted recovery → source inspector → discussion citation | Confirm a reading-status change, recover a passage, and explicitly bring it to the discussion. The original citation still opens its original excerpt. |
 | Access and data management · F13, F14 | Sign-in/return → workspace → account and AI configuration; import preview → reconciliation → result; export and deletion impact | Planned. Resume after an expired session without losing context. Make duplicate import outcomes and shared-source consequences visible. |
 | Reuse and runner intake · F15, F16 | Library mechanism/reference → related work; runner settings → submission history → evidence review | Planned follow-on slices. Navigate from a claim to its evidence. Review a run with approved scope and exact-version references. |
 
 A slice is ready for interaction review when the entry, outcome, recovery state and return path work together. This prototype exercises those paths with selected fixtures. Extend coverage against the full view inventory during iteration, including empty and loading states, source type variants, and access recovery. Model, storage, migrations, API, and authenticated integrations are later stages.
+
+## Astra UX review
+
+Astra reviewed the implemented journeys and flow documents from the perspective of a learner practicing engineering judgment.
+
+| Finding | Prototype response |
+| --- | --- |
+| The opening answer could spoil the exercise, and saving insight required creating an item. | Keep Q&A first, offer a separate optional prediction and reveal exercise, and let the learner save a discussion takeaway. Use the distinction between granting and accepting a token as a transfer question. |
+| The fixture outcome could look like a verdict on a learner’s edited brief. The replay omitted the event that made token 1 stale at the destination. | Identify the fixture’s hypothesis and criterion, show the ordered destination events, and let the learner record their interpretation. In the design view, compare a grant-only history with an accepted-write history. |
+| Creating an item from Design or Build lost the requested view. Recovered text lacked a direct and explicit route into discussion. | Preserve the requested tab through creation, return from discussion to the active artifact, and attach a recovered passage explicitly while preserving the original citation. |
+
+During review, ask whether the learner can explain the mechanism, state the assumption that limits the guarantee, and propose a case that could falsify it. Use a study-only session to check that this practice feels worthwhile without promoting the reading into an item.
 
 ## Responsive acceptance
 

@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { Design, Properties, Proposal } from "./prototype/Design";
 import { BriefEditor, Build, EvidenceImport, LabIndex, ProjectLink, Run } from "./prototype/Lab";
 import { itemTabs, useSession, type ItemTab } from "./prototype/session";
-import { Conversation, CreateItem, ItemIndex, Library, RecoverSource, Source, Synthesis, Workspace, type ViewProps } from "./prototype/Study";
+import { Conversation, CreateItem, ItemIndex, Library, RecoverSource, Source, Synthesis, Workspace, getItemTab, type ViewProps } from "./prototype/Study";
 import { Action, Heading, Panel } from "./prototype/ui";
 
 const surfaces = [
@@ -10,7 +10,7 @@ const surfaces = [
 ] as const;
 
 const slices = [
-  { title: "Study and synthesize", description: "Follow a citation, create an item, and review what you learned.", to: "/workspace/thread", action: "Open discussion" },
+  { title: "Study and synthesize", description: "Ask about a reading, try a reasoning exercise, or save a takeaway.", to: "/workspace/thread", action: "Open discussion" },
   { title: "Specify and revise", description: "Compare a proposed design with its accepted revision and inspect the property.", to: "/items/design", action: "Open design" },
   { title: "Experiment and evaluate", description: "Export a brief, attach a sample run, and review the result.", to: "/lab/brief", action: "Open experiment" },
   { title: "Build and review gates", description: "Link a project revision and assess a gate against its evidence.", to: "/items/build", action: "Open build" },
@@ -26,10 +26,10 @@ function Home() {
   </>;
 }
 
-function Item({ session, change, tab }: ViewProps & { tab: ItemTab }) {
+function Item({ session, change, tab, path, from }: ViewProps & { tab: ItemTab; path: string; from?: ItemTab }) {
   const item = session.item;
   if (!item) return <><Heading title="Open an engineering item">Create an item from the sample discussion to unlock its workspace.</Heading>
-    <Action to="/items/create">Review engineering item</Action></>;
+    <Action to={`/items/create?tab=${tab}`}>Review engineering item</Action></>;
   const props = { session, change };
   const artifact: Record<ItemTab, ReactNode> = {
     discuss: <Panel title="Objective"><p>{item.objective}</p>
@@ -46,16 +46,17 @@ function Item({ session, change, tab }: ViewProps & { tab: ItemTab }) {
   return <>
     <Heading title={item.title}>{item.objective}</Heading>
     <div className="actions">
+      {tab === "discuss" && from && <a href={`#/items/${from}`}>Return to {from}</a>}
       <span className="status" role="status">{item.paused ? "Paused" : "Active"}</span>
       <button onClick={() => change({ item: { ...item, paused: !item.paused } })}>{item.paused ? "Resume item" : "Pause item"}</button>
       <a href="#/items">All items</a>
     </div>
     <nav aria-label="Item views" className="item-nav">
-      {itemTabs.map((name) => <a href={`#/items/${name}`} key={name} aria-current={name === tab ? "page" : undefined}>{name}</a>)}
+      {itemTabs.map((name) => <a href={`#/items/${name}${name === "discuss" && tab !== "discuss" ? `?from=${tab}` : ""}`} key={name} aria-current={name === tab ? "page" : undefined}>{name}</a>)}
     </nav>
     <div className="item-grid">
       <div className={tab === "discuss" ? "" : "wide-conversation"} aria-label="Discussion panel">
-        <Conversation {...props} itemTab={tab} />
+        <Conversation {...props} itemTab={tab} returnPath={path} />
       </div>
       <div className={tab === "discuss" ? "wide-artifact" : ""} aria-label="Artifact panel">{artifact[tab]}</div>
     </div>
@@ -65,7 +66,8 @@ function Item({ session, change, tab }: ViewProps & { tab: ItemTab }) {
 export default function App() {
   const { session, change, path } = useSession();
   const props = { session, change };
-  const route = path.split("?")[0];
+  const [route, query] = path.split("?");
+  const params = new URLSearchParams(query);
   const tab = itemTabs.find((name) => route === `/items/${name}`);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -74,9 +76,9 @@ export default function App() {
   const pages: Record<string, ReactNode> = {
     "/": <Home />,
     "/workspace": <Workspace {...props} />,
-    "/workspace/thread": <><Heading title="Discussion">Explore the fixture before keeping it as an engineering item.</Heading><Conversation {...props} /></>,
+    "/workspace/thread": <><Heading title="Discussion">Ask about the reading and keep what you learn in the discussion.</Heading><Conversation {...props} /></>,
     "/items": <ItemIndex {...props} />,
-    "/items/create": <CreateItem {...props} />,
+    "/items/create": <CreateItem {...props} requestedTab={getItemTab(params.get("tab"))} />,
     "/items/proposal": <Proposal {...props} />,
     "/library": <Library {...props} />,
     "/library/source": <Source {...props} path={path} />,
@@ -100,7 +102,7 @@ export default function App() {
       <p className="demo-label">Fake data prototype</p>
     </header>
     <main className="content" id="workspace-content" tabIndex={-1}>
-      {tab ? <Item {...props} tab={tab} /> : pages[route] ?? <><Heading title="View unavailable" /><Action to="/">Open walkthroughs</Action></>}
+      {tab ? <Item {...props} tab={tab} path={path} from={getItemTab(params.get("from"))} /> : pages[route] ?? <><Heading title="View unavailable" /><Action to="/">Open walkthroughs</Action></>}
     </main>
   </div>;
 }

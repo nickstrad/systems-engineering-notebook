@@ -17,12 +17,20 @@ Steps 1 and 2 have review drafts. Step 3 has connected fake-data walkthroughs an
 | Concern | Direction |
 | --- | --- |
 | Web | Vite, React, TypeScript, Tailwind CSS and shadcn/ui. Choose the tRPC server adapter and server runtime in step 6. |
-| AI | Vercel AI SDK for model interaction. The model/provider choice is open. |
+| AI | Vercel AI SDK for conversational Q&A and streaming. The model/provider choice is open. |
+| Hosting | Deploy the Vite app and server-side application entry points on Vercel. |
 | Object storage | Private Cloudflare R2 for uploaded sources and raw evidence. |
-| Database | Neon Postgres with explicit SQL queries and migrations. No ORM. |
+| Database | Neon Postgres in production, with explicit SQL queries and migrations. No ORM. |
+| Local services | Run PostgreSQL and SeaweedFS in Docker when wiring up the application. Add other local services as supported flows need them. |
 | Application API and server state | tRPC for end-to-end types, TanStack React Query for server state, and Suspense where it improves loading transitions. |
 | Testing | Use fast-check for generated properties and Effect for testing effectful workflows and controlled dependencies. Preserve reproducible cases and keep verification oracles independent. |
 | Domain | Express domain entities as objects and put decisions and transitions in pure functions. Keep business rules separate from framework, persistence and provider adapters. |
 | UI | A hook owns each stateful view or component's state and actions, including server-state coordination where relevant. A container pairs the hook with its corresponding presentational view. The view renders props and calls callbacks. |
 
 The brief names the Vercel AI SDK, so this plan uses that meaning for “Vercel SDK.” Provider credentials, auth, migration, deployment and implementation of the real product belong to later work.
+
+## Conversation behavior
+
+A conversation is open-ended Q&A. During implementation, send the question and relevant conversation turns to a server-side model through the [Vercel AI SDK](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot). When the learner is discussing a reading, retrieve relevant passages from the attached sources and pass them with stable citation references. The model generates the answer. The UI identifies cited material, interpretation, uncertainty and missing context. Open-ended questions, follow-ups, and directly requested explanations work independently of optional prediction and transfer exercises.
+
+For local wiring, use the storage adapter with SeaweedFS in Docker and the database adapter with local PostgreSQL. The hosted application targets Cloudflare R2 and Neon. Choose the boundaries and service configuration during schema and API work. The current Vite prototype exercises these interaction sequences with scripted fixtures and browser-local state.

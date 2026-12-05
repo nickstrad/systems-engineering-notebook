@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { delayedWrite, FencingTimeline } from "./fencing";
 import { initialBrief, type Gate, type Verdict } from "./session";
 import type { ViewProps } from "./Study";
 import { Action, download, go, Heading, Panel, readForm } from "./ui";
@@ -59,7 +60,7 @@ export function BriefEditor({ session, change }: ViewProps) {
       <div className="actions"><button className="primary">Save brief</button>
         {saved && <button type="button" onClick={() => download(`fencing-brief-v${saved.revision}.json`, {
           provenance: "illustrative prototype", specificationRevision: saved.revision, property: "P1", brief: saved.fields,
-          replay: "Use sample schedule seed 812 with a write delayed past the next grant.",
+          replay: "Use sample schedule seed 812 and release token 1’s delayed write after the destination accepts token 2.",
         })}>Export saved brief</button>}
       </div>
       <p role="status">{saved ? `Saved brief for design v${saved.revision} available for handoff.` : "Save the draft before exporting."}</p>
@@ -77,6 +78,7 @@ export function EvidenceImport({ session, change }: ViewProps) {
     <Panel title="Match the evidence">
       <dl>
         <dt>Provenance</dt><dd>Illustrative fixture</dd>
+        <dt>Fixture hypothesis</dt><dd>{delayedWrite.fixtureHypothesis}</dd>
         <dt>Claim</dt><dd>Property P1 · current design v{revision}</dd>
         <dt>Fixture commit</dt><dd className="mono">{fixtureRun.commit}</dd>
         <dt>Schedule seed</dt><dd>{fixtureRun.seed}</dd>
@@ -106,19 +108,28 @@ export function Run({ session, change }: ViewProps) {
     <Heading title={fixtureRun.id}>Illustrative comparison · Property P1 v{evidence.revision} · seed {fixtureRun.seed}</Heading>
     <Panel title="Prediction and sample outcome">
       <dl>
-        <dt>Prediction</dt><dd>Zero stale writes accepted by a worker-side lease check.</dd>
+        <dt>Fixture hypothesis</dt><dd>{delayedWrite.fixtureHypothesis}</dd>
+        <dt>Fixture criterion</dt><dd>{initialBrief.acceptance}</dd>
         <dt>Baseline</dt><dd>{fixtureRun.baselineAccepted} stale write accepted.</dd>
         <dt>Fenced variant</dt><dd>{fixtureRun.variantAccepted} stale writes accepted.</dd>
-        <dt>Interpretation</dt><dd>The example contradicts the hypothesis under this delayed-write schedule.</dd>
+        <dt>What the fixture shows</dt><dd>One stale acceptance contradicts the worker-side hypothesis under this schedule. The fenced variant rejects A’s write in this case.</dd>
+        <dt>Untested</dt><dd>Grant without an accepted write, restart recovery, other event orders, and sustained load.</dd>
         <dt>Fixture commit</dt><dd className="mono">{fixtureRun.commit}</dd>
-        <dt>Replay</dt><dd>Pause worker A after its lease check. Let worker B take over, then release A’s delayed write.</dd>
+        <dt>Replay order</dt><dd><FencingTimeline newerWrite /></dd>
       </dl>
+      {session.brief && briefFields.some(([field]) => session.brief?.fields[field] !== initialBrief[field]) && <div className="message">
+        <strong>Your saved brief · separate from the fixture</strong>
+        <p>{session.brief.fields.hypothesis}</p>
+      </div>}
+      <label>Your interpretation (optional)<textarea value={evidence.interpretation ?? ""} rows={3}
+        placeholder="What does this sequence falsify? Which case would you check next?"
+        onChange={(event) => change({ evidence: { ...evidence, interpretation: event.target.value } })} /></label>
       {evidence.revision !== session.revisions.length && <p role="status">Stale for the current design. This run remains attached to v{evidence.revision}.</p>}
       <div className="actions">
         <button className="primary" disabled={evidence.reviewed} onClick={() => change({ evidence: { ...evidence, reviewed: true } })}>Mark evidence reviewed</button>
         <a href="#/items/properties">Back to property</a><a href="#/items/build">Back to build gates</a>
       </div>
-      <p role="status">{evidence.reviewed ? "Reviewed · hypothesis failed in the example." : "Awaiting review"}</p>
+      <p role="status">{evidence.reviewed ? "Reviewed · fixture hypothesis contradicted." : "Awaiting review"}</p>
     </Panel>
   </>;
 }

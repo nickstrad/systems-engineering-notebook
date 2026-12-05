@@ -104,3 +104,11 @@ dt { font-weight: 700; } dd + dt { margin-top: .55rem; }
   .item-grid { grid-template-columns: minmax(16rem, 1fr) minmax(22rem, 1.6fr); align-items: start; }
   .wide-conversation, .wide-artifact { display: block; }
 }
+
+.event-list { list-style: decimal; padding-inline-start: 1.4rem; }
+.event-list li + li { margin-block-start: .35rem; }
+.event-list li::marker { color: var(--color-accent); font-weight: 700; }
+.practice > * + *, .turn > * + * { margin-block-start: .65rem; }
+.takeaway { border-top: 1px solid var(--color-rule); padding-block-start: .75rem; }
+.checkbox-row { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.checkbox-row input { width: 1rem; min-height: auto; accent-color: var(--color-accent); }

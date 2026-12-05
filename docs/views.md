@@ -8,7 +8,7 @@ The prototype can use `/workspace` for conversations, `/items` for Engineering I
 | --- | --- | --- | --- |
 | Access | Sign-in and access recovery | Sign in, resume after expiration, see denied access or sign out. | F13 |
 | Workspace | Conversation index and new-thread start | Start blank or from a source. Search and resume prior threads, including threads without items. | F01, F11 |
-| Workspace | Conversation detail | Read transcript and inline visual blocks, use the composer and context controls, follow citations, retry a failed turn, and convert the thread to an item. | F01, F02, F03, F04 |
+| Workspace | Conversation detail | Ask questions and read answers, follow citations, retry a failed turn, and save a takeaway in the thread. Optional inline exercises reveal hints and reasoning on request. Create an item when deeper work is useful. | F01, F02, F03, F04 |
 | Shared | Add source or choose existing source | Upload or link a source, preview it, see import/extraction progress, retry or enter text manually. | F01, F02, F12 |
 | Shared | Source and citation inspector | View original file or captured text, location, excerpt, provenance and links to related work. Close it to return to the prior context. | F01, F02, F04, F11, F12 |
 | Engineering Items | Item index | Search by objective or title, filter by kind and lifecycle, open paused or archived work, and create a blank item. | F03, F10, F11 |
@@ -28,7 +28,7 @@ The prototype can use `/workspace` for conversations, `/items` for Engineering I
 | Lab | Experiment brief detail and editor | Edit and review the hypothesis, workload, baseline, oracle, acceptance criteria and replay plan. Export a pinned revision. | F06 |
 | Lab | Project link and implementation-package review | Set repository and commit, inspect the export contents and source revisions, and confirm the handoff. | F08 |
 | Lab | Evidence import review | Attach or paste a manifest, review artifacts and checksums, confirm provenance, match the exact revisions and resolve duplicates or validation errors. | F07, F09 |
-| Lab | Run detail and evidence comparison | Compare predictions, baselines and observations. Inspect environments, logs, seeds and replay instructions. Review evidence and update each relevant verdict. | F07, F09, F16 |
+| Lab | Run detail and evidence comparison | Compare the tested prediction, baselines and observations. Keep an illustrative fixture’s hypothesis separate from the learner’s saved brief. Inspect environments, logs, seeds and replay instructions. Review evidence and update each relevant verdict. | F07, F09, F16 |
 | Settings | Account, AI and instructions | Review access and provider preferences, inspect what selected context is sent, and edit or review versions of AI guidance. | F01, F13 |
 | Settings | Import, export and data management | Preview catalog/notes import, see counts and errors, select export scope, and review the impact of deleting shared or linked material. | F12, F14 |
 | Lab / Settings | Runner access and submission history | Later, inspect submissions, grant or revoke scoped access and compare benchmark runs. | F16 |
