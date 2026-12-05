@@ -44,25 +44,25 @@ test("accepting a proposal appends one immutable design and blocks other proposa
   ));
 });
 
-test("the store rejects competing writes and keeps exact brief exports pinned", () => {
-  const { database, repository, close } = openConversationRepository(":memory:");
+test("the store rejects competing writes and keeps exact brief exports pinned", async () => {
+  const { connection, repository, close } = await openConversationRepository(":memory:");
   try {
     const id = randomUUID();
-    repository.create({ id, title: "Conversation", createdAt: new Date().toISOString() });
-    const store = createInvestigationStore(database, repository);
-    const saved = store.create(id, initial);
-    store.apply(id, saved.revision, { type: "brief", designVersion: 1, fields: briefFields });
-    assert.throws(() => store.apply(id, saved.revision, { type: "lifecycle", lifecycle: "paused" }),
+    await repository.create({ id, title: "Conversation", createdAt: new Date().toISOString() });
+    const store = await createInvestigationStore(connection.sql, repository);
+    const saved = await store.create(id, initial);
+    await store.apply(id, saved.revision, { type: "brief", designVersion: 1, fields: briefFields });
+    await assert.rejects(() => store.apply(id, saved.revision, { type: "lifecycle", lifecycle: "paused" }),
       (error) => error instanceof TRPCError && error.code === "CONFLICT");
-    const exported = store.exportBrief(id, 1);
-    const proposal = store.apply(id, 2, { type: "propose", base: 1, text: "New design" });
-    store.apply(id, proposal.revision, { type: "decide", proposalId: 1, decision: "accept" });
-    assert.deepEqual(store.exportBrief(id, 1), exported);
+    const exported = await store.exportBrief(id, 1);
+    const proposal = await store.apply(id, 2, { type: "propose", base: 1, text: "New design" });
+    await store.apply(id, proposal.revision, { type: "decide", proposalId: 1, decision: "accept" });
+    assert.deepEqual(await store.exportBrief(id, 1), exported);
     assert.equal(exported.content.design.text, initial.initialDesign);
     assert.equal(exported.sha256, createHash("sha256").update(JSON.stringify(exported.content)).digest("hex"));
-    assert.equal(store.get(id)?.item.lifecycle, "active");
+    assert.equal((await store.get(id))?.item.lifecycle, "active");
   } finally {
-    close();
+    await close();
   }
 });
 

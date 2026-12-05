@@ -36,6 +36,35 @@ Set server configuration in the environment or `.env.development.local`. `LAB_DB
 
 Run `npm test` for repository and API tests. Run `npx playwright install chromium` once, then `npm run test:e2e` for the browser walkthrough against temporary SQLite and reading storage with a test-only owner and fixture answers.
 
+## PostgreSQL and SeaweedFS
+
+SQLite and local reading files are the defaults. To start the Docker-backed workspace, set the following variables in the ignored `.env.development.local` or in the shell. Use locally generated credentials in place of the placeholders. The credentials in the PostgreSQL URL and the two S3 settings must match those supplied to their containers. URL-encode the PostgreSQL password if it contains reserved characters.
+
+```dotenv
+LAB_DOCKER_POSTGRES_PASSWORD=<postgres-password>
+LAB_DOCKER_S3_ACCESS_KEY_ID=<s3-access-key>
+LAB_DOCKER_S3_SECRET_ACCESS_KEY=<s3-secret>
+LAB_DATABASE=postgres
+LAB_POSTGRES_URL=postgresql://engineering_lab:<postgres-password>@127.0.0.1:55431/engineering_lab
+LAB_BLOBS=s3
+LAB_S3_ENDPOINT=http://127.0.0.1:58333
+LAB_S3_BUCKET=engineering-lab-readings
+LAB_S3_ACCESS_KEY_ID=<s3-access-key>
+LAB_S3_SECRET_ACCESS_KEY=<s3-secret>
+```
+
+Retain your `LAB_AUTH_SECRET`. Supply the bootstrap email and password for this database on first setup, then run:
+
+```sh
+docker compose --env-file .env.development.local up -d --wait
+npm run owner:provision
+npm run dev
+```
+
+If you exported the variables in your shell, `docker compose up -d --wait` is sufficient. The services listen on loopback. The named volumes retain the database and readings when the containers are stopped or recreated. Switching adapters opens a separate workspace. Existing SQLite records and local reading files are left in their original storage.
+
+Run `npm run test:docker` with Docker and Playwright Chromium installed. It uses temporary loopback ports, disposable credentials and volumes, cached images and fixture answers. It checks authentication, upload replay and conflict, concurrent item updates, and reopening work after recreating the containers. The regular Playwright suite uses SQLite.
+
 ## Notebook archive
 
 The archive preserves the reading catalogs and queues, notes, engineering guidance, templates, design tutorials, and the old Vite reader with its original directory relationships. To build the archived reader locally:

@@ -21,3 +21,24 @@ Text and Markdown are retained as immutable blobs. A reading retry reuses the sa
 An investigation is updated with compare-and-swap in SQLite. A proposal preserves its original base revision while the view refetches. A reviewed gate is scoped to the exact design version, experiment brief version, project commit and run used for the verdict. Reissuing the brief with a different criterion makes the earlier result stale, even when the design and commit stay the same. The browser suite exercises proposal rebase across two contexts and checks the reviewed synthesis after reload.
 
 The SeaweedFS probe also drove five concurrent pairs of conditional PUTs with `If-None-Match: *` and distinct fixture content. Each pair selected one creator, and the bytes read back matched that creator. The app adapter can use conditional PUT plus exact byte comparison on replay. This probe covers the cached SeaweedFS build and loopback configuration.
+
+## Owner access
+
+The provisioning CLI writes the one owner and the Better Auth credential atomically. Runtime signup is disabled, and the persisted owner ID is checked before the private API runs. Playwright uses the actual sign-in flow with an independently seeded disposable owner. The fixture initializer checks the existing test credential on database reopen. Developer secrets are kept in ignored local files.
+
+## Docker application verification
+
+The app supports PostgreSQL for conversation and auth state plus SeaweedFS through the S3 reading adapter. Select those adapters explicitly with the server configuration in the README. The SQLite/filesystem defaults remain useful for offline use and Playwright. Adapter selection opens a different data store and does not implicitly migrate prior local records.
+
+Astra ran the Docker app smoke with canned model output, verifying owner sign-in, conditional upload replay and conflict, one winner in a concurrent revision update, and cited text recovery after the app and both services were restarted. The Docker test uses a disposable project and volumes. Hosting on Vercel and connecting Neon/R2 remain separate deployment work.
+
+## Starting the persistent local workspace
+
+When backend settings are kept in the ignored `.env.docker.local`, pass the same file to Compose and Node. Use the persistent project name to reopen the existing volumes.
+
+```sh
+docker compose --env-file .env.docker.local -p systems-engineering-lab up -d --wait
+LAB_MODEL_MODE=gateway node --env-file=.env.docker.local node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5181 --strictPort
+```
+
+Choose `LAB_MODEL_MODE=fixture` to work with canned answers. A developer can use the SQLite/filesystem fallback by starting the app without the Docker adapter variables.

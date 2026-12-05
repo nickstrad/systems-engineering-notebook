@@ -56,11 +56,11 @@ test("passages keep stable offsets and model context includes only excerpts with
 });
 
 test("one failed turn persists and an attempt-scoped retry cannot create or overwrite another turn", async () => {
-  const { database, repository, close } = openConversationRepository(":memory:");
+  const { connection, repository, close } = await openConversationRepository(":memory:");
   const id = randomUUID();
-  repository.create({ id, title: "Example", createdAt: new Date().toISOString() });
+  await repository.create({ id, title: "Example", createdAt: new Date().toISOString() });
   let calls = 0;
-  const discussion = createDiscussionService(repository, createDiscussionRepository(database), localReadingBlobs(undefined),
+  const discussion = createDiscussionService(repository, await createDiscussionRepository(connection.sql), localReadingBlobs(undefined),
     (_prompt, attempt) => {
       calls++;
       return attempt === 1 ? Effect.fail("provider" as const)
@@ -73,7 +73,7 @@ test("one failed turn persists and an attempt-scoped retry cannot create or over
     assert.equal(failed?.failure, "provider");
     assert.deepEqual(await discussion.ask(input), failed);
     await Promise.all([discussion.retry(id, input.id, 1), discussion.retry(id, input.id, 1)]);
-    const thread = discussion.thread(id);
+    const thread = await discussion.thread(id);
     assert.equal(calls, 2);
     assert.equal(thread.turns.length, 1);
     assert.equal(thread.turns[0].id, input.id);
@@ -81,17 +81,17 @@ test("one failed turn persists and an attempt-scoped retry cannot create or over
     assert.equal(thread.turns[0].attempt, 2);
     assert.equal(thread.turns[0].answer?.text, "Recovered");
   } finally {
-    close();
+    await close();
   }
 });
 
 
 test("reading submissions replay exactly and conflicting uploads preserve the committed blob", async () => {
   const root = await mkdtemp(join(tmpdir(), "lab-reading-"));
-  const { database, repository, close } = openConversationRepository(":memory:");
+  const { connection, repository, close } = await openConversationRepository(":memory:");
   const conversationId = randomUUID();
-  repository.create({ id: conversationId, title: "Example", createdAt: new Date().toISOString() });
-  const discussion = createDiscussionService(repository, createDiscussionRepository(database), localReadingBlobs(root),
+  await repository.create({ id: conversationId, title: "Example", createdAt: new Date().toISOString() });
+  const discussion = createDiscussionService(repository, await createDiscussionRepository(connection.sql), localReadingBlobs(root),
     () => Effect.fail("provider" as const), { timeoutMs: 1000, maxInputChars: 1000 });
   const input = { conversationId, id: randomUUID(), title: "Original", text: "Read this.", filename: "original.md" };
   const conflict = (error: unknown) => error instanceof TRPCError && error.code === "CONFLICT";
@@ -100,7 +100,7 @@ test("reading submissions replay exactly and conflicting uploads preserve the co
     assert.deepEqual(first, replay);
     await assert.rejects(discussion.addReading({ ...input, title: "Changed" }), conflict);
     await assert.rejects(discussion.addReading({ ...input, text: "Changed" }), conflict);
-    assert.deepEqual(discussion.thread(conversationId).sources, [first]);
+    assert.deepEqual((await discussion.thread(conversationId)).sources, [first]);
     assert.equal((await discussion.read(conversationId, input.id)).text, input.text);
 
     const race = { ...input, id: randomUUID() };
@@ -111,7 +111,7 @@ test("reading submissions replay exactly and conflicting uploads preserve the co
     const winnerText = contenders[0].status === "fulfilled" ? race.text : "Another file";
     assert.equal((await discussion.read(conversationId, race.id)).text, winnerText);
   } finally {
-    close();
+    await close();
     await rm(root, { recursive: true, force: true });
   }
 });

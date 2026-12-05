@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: engineering_lab
+      POSTGRES_USER: engineering_lab
+      POSTGRES_PASSWORD: ${LAB_DOCKER_POSTGRES_PASSWORD:?Set LAB_DOCKER_POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${LAB_DOCKER_POSTGRES_PORT:-55431}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "engineering_lab", "-d", "engineering_lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.54
+    command: ["mini", "-ip.bind=0.0.0.0", "-dir=/data"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${LAB_DOCKER_S3_ACCESS_KEY_ID:?Set LAB_DOCKER_S3_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${LAB_DOCKER_S3_SECRET_ACCESS_KEY:?Set LAB_DOCKER_S3_SECRET_ACCESS_KEY}
+      S3_BUCKET: engineering-lab-readings
+    ports:
+      - "127.0.0.1:${LAB_DOCKER_S3_PORT:-58333}:8333"
+    volumes:
+      - seaweedfs:/data
+
+volumes:
+  postgres:
+  seaweedfs:

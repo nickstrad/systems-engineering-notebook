@@ -34,32 +34,32 @@ test("test mode never uses the regular database path or ambient gateway limits",
   }, "test", "/workspace").databasePath, "/tmp/isolated/workspace.sqlite");
 });
 
-test("repeated creation attempts preserve the original record and leave one row per ID after reopen", () => {
-  fc.assert(fc.property(
+test("repeated creation attempts preserve the original record and leave one row per ID after reopen", async () => {
+  await fc.assert(fc.asyncProperty(
     fc.uniqueArray(fc.uuid(), { minLength: 1, maxLength: 5 }),
     fc.array(fc.nat({ max: 9 }), { minLength: 1, maxLength: 20 }),
-    (ids, picks) => {
+    async (ids, picks) => {
       const directory = mkdtempSync(join(tmpdir(), "lab-workspace-"));
       const path = join(directory, "workspace.sqlite");
       try {
         const records = new Map();
-        const initial = openConversationRepository(path);
+        const initial = await openConversationRepository(path);
         try {
           for (const [index, pick] of picks.entries()) {
             const id = ids[pick % ids.length];
             const attempt = { id, title: `Conversation ${index}`, createdAt: new Date(index).toISOString() };
             if (!records.has(id)) records.set(id, attempt);
-            assert.deepEqual(initial.repository.create(attempt), records.get(id));
+            assert.deepEqual(await initial.repository.create(attempt), records.get(id));
           }
         } finally {
-          initial.close();
+          await initial.close();
         }
-        const reopened = openConversationRepository(path);
+        const reopened = await openConversationRepository(path);
         try {
-          assert.deepEqual(reopened.repository.list(), [...records.values()].reverse());
-          for (const [id, record] of records) assert.deepEqual(reopened.repository.find(id), record);
+          assert.deepEqual(await reopened.repository.list(), [...records.values()].reverse());
+          for (const [id, record] of records) assert.deepEqual(await reopened.repository.find(id), record);
         } finally {
-          reopened.close();
+          await reopened.close();
         }
       } finally {
         rmSync(directory, { recursive: true, force: true });
@@ -69,7 +69,7 @@ test("repeated creation attempts preserve the original record and leave one row 
 });
 
 test("router exposes typed missing and conflicting conversation errors", async () => {
-  const { repository, close } = openConversationRepository(":memory:");
+  const { repository, close } = await openConversationRepository(":memory:");
   try {
     const caller = appRouter.createCaller({ conversations: repository, ownerId: "test-owner" });
     const id = randomUUID();
@@ -90,6 +90,6 @@ test("router exposes typed missing and conflicting conversation errors", async (
     assert.equal(conflict.failure, "CONFLICT");
     assert.deepEqual(await caller.conversations.list(), [conversation]);
   } finally {
-    close();
+    await close();
   }
 });

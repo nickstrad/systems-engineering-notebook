@@ -20,6 +20,9 @@ Source of truth for decisions, slice acceptance, and review status. The [deliver
 | 2026-12-05 | R2 committed as f2d16d1. R3 started with Sol on Better Auth owner access. |
 | 2026-12-05 | R3 review found non-idempotent test owner initialization across restart. Sol added exact fixture owner verification on reopen and retained one-time production provisioning. |
 | 2026-12-05 | R3 reviewed clean after fixture-owner restart repair. Astra passed the build, 16 unit/property tests and seven authenticated Playwright tests. |
+| 2026-12-05 | R3 committed as 6af0c82. R4 started with Sol. Direct SeaweedFS probe verified five conditional-create races. Application adapter verification follows. |
+| 2026-12-05 | R4 reviewed clean. Astra independently verified build, 16 unit/property tests, seven SQLite browser journeys, and the Docker-backed concurrency and restart smoke. All five local slices accepted. |
+| 2026-12-05 | Persistent local services started with named Docker volumes, and owner sign-in plus private workspace query passed on 127.0.0.1:5181. Gateway configuration loaded without making a provider request. Credentials are ignored. |
 
 ## 1. Goal
 
@@ -51,8 +54,8 @@ Deliver a local V1 for reading, asking questions, practicing systems reasoning a
 | Built | R1 reading and Q&A | Cited turns, optional widgets, retry, and takeaways. Answers are buffered in this V1. |
 | Built | R2 engineering investigation | Reviewed design history, exact run and gate scope, durable synthesis, pause/resume. |
 | Built | R3 owner access | SQLite-backed Better Auth and authenticated offline coverage. |
-| Next | R4 Docker persistence | Adapter and restart verification. |
-| Deferred | Hosted deployment and full historical import | Validate the local V1 first. |
+| Built | R4 Docker persistence | Astra verified authenticated PostgreSQL, conditional SeaweedFS writes and restart recovery. |
+| Deferred | Hosted deployment, full historical import, streaming and PDF/image extraction | The local V1 uses buffered answers and supports pasted or UTF-8 text and Markdown. |
 
 ## 9. APIs and contracts
 

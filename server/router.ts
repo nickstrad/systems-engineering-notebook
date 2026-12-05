@@ -63,15 +63,15 @@ export const appRouter = trpc.router({
   }),
   conversations: trpc.router({
     list: owner.query(({ ctx }) => ctx.conversations.list()),
-    get: owner.input(z.object({ id: conversationId })).query(({ ctx, input }) => {
-      const conversation = ctx.conversations.find(input.id);
+    get: owner.input(z.object({ id: conversationId })).query(async ({ ctx, input }) => {
+      const conversation = await ctx.conversations.find(input.id);
       if (!conversation) throw new TRPCError({ code: "NOT_FOUND" });
       return conversation;
     }),
     create: owner
       .input(z.object({ id: conversationId, title: conversationTitle }))
-      .mutation(({ ctx, input }) => {
-        const conversation = ctx.conversations.create({ ...input, createdAt: new Date().toISOString() });
+      .mutation(async ({ ctx, input }) => {
+        const conversation = await ctx.conversations.create({ ...input, createdAt: new Date().toISOString() });
         if (conversation.title !== input.title) throw new TRPCError({ code: "CONFLICT" });
         return conversation;
       }),

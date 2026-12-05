@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { link, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -39,7 +40,7 @@ export function localReadingBlobs(root: string | undefined): ReadingBlobs {
           return true;
         } catch (error) {
           if (!(error instanceof Error) || !("code" in error) || error.code !== "EEXIST") throw error;
-          return (await readFile(path(id), "utf8")) === text;
+          return (await readFile(path(id))).equals(Buffer.from(text, "utf8"));
         }
       } finally {
         await rm(temporary, { force: true });

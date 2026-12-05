@@ -2,13 +2,15 @@ import { createHTTPHandler } from "@trpc/server/adapters/standalone";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import type { Connect, Plugin, ResolvedConfig } from "vite";
 import { loadServerEnvironment, parseServerConfig } from "./config.ts";
-import { openConversationRepository } from "./conversations.ts";
+import { postgresConnection, sqliteConnection } from "./database.ts";
+import { createConversationRepository } from "./conversations.ts";
 import { createDiscussionRepository } from "./discussions.ts";
 import { createDiscussionService } from "./discussion-service.ts";
 import { createInvestigationStore } from "./investigation-store.ts";
 import { createAnswerModel } from "./model.ts";
 import { createWorkspaceAuth, ensureTestOwner, readAuthSecret, readOwnerCredentials } from "./owner-auth.ts";
 import { localReadingBlobs, maxReadingBytes } from "./readings.ts";
+import { s3ReadingBlobs } from "./s3-readings.ts";
 import { appRouter } from "./router.ts";
 
 const apiBasePath = "/api/trpc/";
@@ -21,20 +23,29 @@ export function workspaceServer(): Plugin {
     const env = parseServerConfig(vars, config.mode, config.root);
     const test = config.mode === "test";
     const secret = readAuthSecret(vars, config.mode);
-    const { database, repository, close } = openConversationRepository(env.databasePath);
-    let ownerAuth: Awaited<ReturnType<typeof createWorkspaceAuth>>;
-    try {
-      ownerAuth = await createWorkspaceAuth(database, secret, test);
-      if (test) await ensureTestOwner(database, readOwnerCredentials(vars, config.mode));
-    } catch (error) {
-      close();
+    const connection = env.postgresUrl ? postgresConnection(env.postgresUrl) : sqliteConnection(env.databasePath);
+    const s3 = env.s3 ? s3ReadingBlobs(env.s3) : undefined;
+    const close = async () => {
+      s3?.close();
+      await connection.close();
+    };
+    const services = await (async () => {
+      const repository = await createConversationRepository(connection.sql);
+      const ownerAuth = await createWorkspaceAuth(connection, secret, test);
+      if (test) await ensureTestOwner(connection, readOwnerCredentials(vars, config.mode));
+      const discussion = createDiscussionService(repository, await createDiscussionRepository(connection.sql),
+        s3?.blobs ?? localReadingBlobs(env.blobRoot), createAnswerModel(env.model), env.model);
+      const investigations = await createInvestigationStore(connection.sql, repository);
+      return { ownerAuth, repository, discussion, investigations };
+    })().catch(async (error) => {
+      await close();
       throw error;
-    }
-    httpServer?.once("close", close);
+    });
+    const { ownerAuth, repository, discussion, investigations } = services;
+    httpServer?.once("close", () => void close().catch(() => {
+      process.stderr.write("Workspace persistence did not close cleanly.\n");
+    }));
     const authHandler = toNodeHandler(ownerAuth.auth);
-    const discussion = createDiscussionService(repository, createDiscussionRepository(database),
-      localReadingBlobs(env.blobRoot), createAnswerModel(env.model), env.model);
-    const investigations = createInvestigationStore(database, repository);
     const handleRequest = createHTTPHandler({
       basePath: apiBasePath,
       router: appRouter,

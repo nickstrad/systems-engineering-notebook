@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { DatabaseSync } from "node:sqlite";
+import { postgresSql, tableSyntax, type DatabaseConnection } from "./database.ts";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
@@ -28,17 +28,18 @@ export function readOwnerCredentials(env: NodeJS.ProcessEnv, mode: string) {
   return result.data;
 }
 
-export async function createWorkspaceAuth(database: DatabaseSync, secret: string, testMode: boolean) {
-  database.exec(`
+export async function createWorkspaceAuth(connection: DatabaseConnection, secret: string, testMode: boolean) {
+  const { sql } = connection;
+  await sql.exec(`
     CREATE TABLE IF NOT EXISTS workspace_owner (
       singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
       user_id TEXT NOT NULL UNIQUE
-    ) STRICT;
+    )${tableSyntax(sql).strict};
   `);
-  const owner = database.prepare("SELECT user_id FROM workspace_owner WHERE singleton = 1");
-  const isOwner = (userId: string) => owner.get()?.user_id === userId;
+  const owner = sql.statement("SELECT user_id FROM workspace_owner WHERE singleton = 1");
+  const isOwner = async (userId: string) => (await owner.get())?.user_id === userId;
   const auth = betterAuth({
-    database,
+    database: connection.native,
     secret,
     basePath: "/api/auth",
     baseURL: { allowedHosts: loopbackHosts, protocol: "http" },
@@ -53,7 +54,7 @@ export async function createWorkspaceAuth(database: DatabaseSync, secret: string
       session: {
         create: {
           async before(session) {
-            if (!isOwner(session.userId)) throw new APIError("FORBIDDEN", { message: "Owner account required." });
+            if (!await isOwner(session.userId)) throw new APIError("FORBIDDEN", { message: "Owner account required." });
           },
         },
       },
@@ -66,29 +67,52 @@ export async function createWorkspaceAuth(database: DatabaseSync, secret: string
     auth,
     async ownerFrom(headers: Headers) {
       const session = await auth.api.getSession({ headers, query: { disableCookieCache: true, disableRefresh: true } });
-      return session && isOwner(session.user.id) ? session.user.id : null;
+      return session && await isOwner(session.user.id) ? session.user.id : null;
     },
   };
 }
 
-export async function provisionOwner(database: DatabaseSync, input: z.infer<typeof credentials>) {
+export async function provisionOwner(connection: DatabaseConnection, input: z.infer<typeof credentials>) {
   const { email, password } = credentials.parse(input);
   const id = randomUUID();
   const now = new Date().toISOString();
   const hashedPassword = await hashPassword(password);
+  const exists = 'SELECT 1 FROM workspace_owner UNION ALL SELECT 1 FROM "user" LIMIT 1';
+  const insertUser = `
+    INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+    VALUES (?, 'Workspace owner', ?, ${connection.dialect === "sqlite" ? "0" : "false"}, ?, ?)
+  `;
+  const insertAccount = `
+    INSERT INTO account (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+    VALUES (?, ?, 'credential', ?, ?, ?, ?)
+  `;
+  const pinOwner = "INSERT INTO workspace_owner (singleton, user_id) VALUES (1, ?)";
+  const alreadyProvisioned = () => new Error("This database already has an owner or an existing auth account.");
+  if (connection.dialect === "postgres") {
+    const client = await connection.native.connect();
+    const sql = postgresSql(client);
+    try {
+      await sql.exec("BEGIN; LOCK TABLE workspace_owner IN EXCLUSIVE MODE;");
+      if (await sql.statement(exists).get()) throw alreadyProvisioned();
+      await sql.statement(insertUser).run(id, email, now, now);
+      await sql.statement(insertAccount).run(randomUUID(), id, id, hashedPassword, now, now);
+      await sql.statement(pinOwner).run(id);
+      await sql.exec("COMMIT");
+    } catch (error) {
+      await sql.exec("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+    return;
+  }
+  const database = connection.native;
   database.exec("BEGIN IMMEDIATE");
   try {
-    if (database.prepare("SELECT 1 FROM workspace_owner UNION ALL SELECT 1 FROM user LIMIT 1").get()) {
-      throw new Error("This database already has an owner or an existing auth account.");
-    }
-    database.prepare(`
-      INSERT INTO user (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, 'Workspace owner', ?, 0, ?, ?)
-    `).run(id, email, now, now);
-    database.prepare(`
-      INSERT INTO account (id, accountId, providerId, userId, password, createdAt, updatedAt)
-      VALUES (?, ?, 'credential', ?, ?, ?, ?)
-    `).run(randomUUID(), id, id, hashedPassword, now, now);
-    database.prepare("INSERT INTO workspace_owner (singleton, user_id) VALUES (1, ?)").run(id);
+    if (database.prepare(exists).get()) throw alreadyProvisioned();
+    database.prepare(insertUser).run(id, email, now, now);
+    database.prepare(insertAccount).run(randomUUID(), id, id, hashedPassword, now, now);
+    database.prepare(pinOwner).run(id);
     database.exec("COMMIT");
   } catch (error) {
     database.exec("ROLLBACK");
@@ -96,14 +120,14 @@ export async function provisionOwner(database: DatabaseSync, input: z.infer<type
   }
 }
 
-export async function ensureTestOwner(database: DatabaseSync, input: z.infer<typeof credentials>) {
-  const saved = database.prepare(`
-    SELECT user.email, account.password FROM workspace_owner
-    JOIN user ON user.id = workspace_owner.user_id
-    JOIN account ON account.userId = user.id AND account.providerId = 'credential'
+export async function ensureTestOwner(connection: DatabaseConnection, input: z.infer<typeof credentials>) {
+  const saved = await connection.sql.statement(`
+    SELECT "user".email, account.password FROM workspace_owner
+    JOIN "user" ON "user".id = workspace_owner.user_id
+    JOIN account ON account."userId" = "user".id AND account."providerId" = 'credential'
     WHERE workspace_owner.singleton = 1
   `).get();
-  if (!saved) return provisionOwner(database, input);
+  if (!saved) return provisionOwner(connection, input);
   if (saved.email !== input.email || typeof saved.password !== "string" ||
       !await verifyPassword({ hash: saved.password, password: input.password })) {
     throw new Error("The test database already has a different owner credential.");

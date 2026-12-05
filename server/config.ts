@@ -3,6 +3,13 @@ import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
 
 const configSchema = z.object({
+  LAB_DATABASE: z.enum(["sqlite", "postgres"]).default("sqlite"),
+  LAB_POSTGRES_URL: z.string().min(1).optional(),
+  LAB_BLOBS: z.enum(["filesystem", "s3"]).default("filesystem"),
+  LAB_S3_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+  LAB_S3_BUCKET: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/).optional(),
+  LAB_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+  LAB_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   LAB_BLOB_ROOT: z.string().trim().min(1).optional(),
   LAB_DB_PATH: z.string().trim().min(1).default(".data/workspace.sqlite"),
   LAB_MODEL_MODE: z.enum(["fixture", "gateway"]).default("fixture"),
@@ -18,6 +25,13 @@ export function parseServerConfig(env: NodeJS.ProcessEnv, mode: string, root: st
   const testEnvironment = {
     LAB_DB_PATH: env.LAB_TEST_DB_PATH ?? ":memory:",
     LAB_BLOB_ROOT: env.LAB_TEST_BLOB_ROOT,
+    LAB_DATABASE: env.LAB_TEST_DATABASE,
+    LAB_POSTGRES_URL: env.LAB_TEST_POSTGRES_URL,
+    LAB_BLOBS: env.LAB_TEST_BLOBS,
+    LAB_S3_ENDPOINT: env.LAB_TEST_S3_ENDPOINT,
+    LAB_S3_BUCKET: env.LAB_TEST_S3_BUCKET,
+    LAB_S3_ACCESS_KEY_ID: env.LAB_TEST_S3_ACCESS_KEY_ID,
+    LAB_S3_SECRET_ACCESS_KEY: env.LAB_TEST_S3_SECRET_ACCESS_KEY,
   };
   const result = configSchema.safeParse(mode === "test" ? testEnvironment : env);
   if (!result.success) {
@@ -33,9 +47,21 @@ export function parseServerConfig(env: NodeJS.ProcessEnv, mode: string, root: st
     throw new Error("Gateway mode requires AI_GATEWAY_API_KEY or AI_API");
   }
 
+  const postgresUrl = values.LAB_POSTGRES_URL;
+  if (values.LAB_DATABASE === "postgres" && (!postgresUrl || !/^postgres(?:ql)?:\/\//.test(postgresUrl))) {
+    throw new Error("PostgreSQL mode requires LAB_POSTGRES_URL.");
+  }
+  const { LAB_S3_ENDPOINT: endpoint, LAB_S3_BUCKET: bucket,
+    LAB_S3_ACCESS_KEY_ID: accessKeyId, LAB_S3_SECRET_ACCESS_KEY: secretAccessKey } = values;
+  if (values.LAB_BLOBS === "s3" && (!endpoint || !bucket || !accessKeyId || !secretAccessKey)) {
+    throw new Error("S3 mode requires LAB_S3_ENDPOINT, LAB_S3_BUCKET, LAB_S3_ACCESS_KEY_ID and LAB_S3_SECRET_ACCESS_KEY.");
+  }
   const databasePath = values.LAB_DB_PATH === ":memory:" ? ":memory:" : resolve(root, values.LAB_DB_PATH);
   return {
     databasePath,
+    postgresUrl: values.LAB_DATABASE === "postgres" ? postgresUrl : undefined,
+    s3: values.LAB_BLOBS === "s3" && endpoint && bucket && accessKeyId && secretAccessKey
+      ? { endpoint, bucket, accessKeyId, secretAccessKey } : undefined,
     blobRoot: values.LAB_BLOB_ROOT ? resolve(root, values.LAB_BLOB_ROOT)
       : databasePath === ":memory:" ? undefined : resolve(dirname(databasePath), "readings"),
     model: {

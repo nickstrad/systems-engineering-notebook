@@ -10,7 +10,7 @@ The [platform brief](../systems-engineering-lab-platform.md) describes the produ
 6. Design the application API from those schemas and flows. Specify authorization, validation, error/retry semantics and the behavior of long-running or streamed operations.
 7. Implement and verify the real version in working slices. Replace fake-data boundaries with the application API and provider adapters, then verify migration and deployment separately.
 
-Steps 1 and 2 have review drafts. Step 3 has connected fake-data walkthroughs and responsive acceptance criteria. The archived catalogs, tutorial schema, validator, renderer and lessons are inputs to later decisions about importing existing content.
+The [local V1 plan and review log](../agent_work/v1-plan.md) records the delivered workspace, reading Q&A, investigation, owner access, and local Docker slices. The prototype remains available for exploring new interactions. The archived catalogs, tutorial schema, validator, renderer and lessons are inputs to later migration work.
 
 ## Stack and code structure for the real app
 
@@ -34,7 +34,7 @@ The brief names the Vercel AI SDK, so this plan uses that meaning for “Vercel 
 
 A conversation is open-ended Q&A. During implementation, send the question and relevant conversation turns to a server-side model through the [Vercel AI SDK](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot). When the learner is discussing a reading, retrieve relevant passages from the attached sources and pass them with stable citation references. The model generates the answer. The UI identifies cited material, interpretation, uncertainty and missing context. Open-ended questions, follow-ups, and directly requested explanations work independently of optional prediction and transfer exercises.
 
-For local wiring, use the storage adapter with SeaweedFS in Docker and the database adapter with local PostgreSQL. The hosted application targets Cloudflare R2 and Neon. Choose the boundaries and service configuration during schema and API work. The current Vite prototype exercises these interaction sequences with scripted fixtures and browser-local state.
+For local wiring, use the storage adapter with SeaweedFS in Docker and the database adapter with local PostgreSQL. The hosted application targets Cloudflare R2 and Neon. Choose the boundaries and service configuration during schema and API work. The Vite prototype uses browser-local fixtures. The durable local workspace has server-managed state and supports canned or gateway answers. Gateway turns currently return a complete answer after generation.
 
 ## AI-generated interactive components
 
