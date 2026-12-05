@@ -37,6 +37,10 @@ Save on request or under the repo-linked widget breakdown protocol above. Use te
 
 Follow engineering/weekly-curation.md and engineering/reading-rubric.md. Paid-platform fit is the lowest criterion (5%). Verify original sources, avoid duplicates, preserve completed history, and maintain ranked short and longer queues. Do not infer reading changes.
 
+## Systems design tutorials
+
+Each tutorial is one data file, `design/<slug>.json`, discovered and rendered by the Pages site at `#/design/<slug>`. Follow design/README.md (authoring guide) and design/schema.json; `npm --prefix pages run build` validates every tutorial and fails on any schema or semantic error. A tutorial PR adds or edits only its data file.
+
 ## Repository maintenance
 
 Use relative links and plain Markdown for prose, canonical JSON for reading data, and small coherent commits. Verify the Pages build when changing reading data or the site. Inspect latest branch before writing, reconcile concurrent changes, verify changed files and commit by readback. Report commit and links or failure. Do not implement changes in project repos without request. Keep research notes distinct from project code and experiments.

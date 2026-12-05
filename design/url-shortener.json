@@ -61,7 +61,7 @@
         { "id": "read_ratio", "label": "Redirects per link created", "min": 1, "max": 1000, "step": 1, "default": 100, "scale": "log" },
         { "id": "years", "label": "Retention", "min": 1, "max": 20, "step": 1, "default": 5, "unit": "years" },
         { "id": "bytes_per_record", "label": "Bytes per stored link", "min": 100, "max": 2000, "step": 50, "default": 500, "unit": "B" },
-        { "id": "peak_factor", "label": "Peak-to-average traffic", "min": 1, "max": 10, "step": 0.5, "default": 3, "unit": "x" },
+        { "id": "peak_factor", "label": "Peak-to-average traffic", "min": 1, "max": 10, "step": 0.5, "default": 3, "unit": "×" },
         { "id": "hit_pct", "label": "Cache hit ratio", "min": 50, "max": 99.5, "step": 0.5, "default": 95, "unit": "%" }
       ],
       "outputs": [

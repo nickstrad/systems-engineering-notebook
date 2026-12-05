@@ -6,7 +6,7 @@ Build top-tier, transferable expertise in designing, implementing, verifying, di
 
 ## Start here
 
-Open the [notebook site](https://nickstrad.github.io/systems-engineering-notebook/) for current reading, both queues, searchable catalogs, completed history, the reserve and the archive, plus the Systems design tutorials at `#/design`.
+Open the [notebook site](https://nickstrad.github.io/systems-engineering-notebook/) for current reading, both queues, searchable catalogs, completed history, the reserve and the archive, plus the worked [Systems design tutorials](https://nickstrad.github.io/systems-engineering-notebook/#/design).
 
 | File | Purpose |
 | --- | --- |

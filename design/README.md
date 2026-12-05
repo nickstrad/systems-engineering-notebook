@@ -1,6 +1,6 @@
 # Systems design tutorials
 
-Each file in this folder is one systems-design tutorial. The site (the **Systems Design** section of the [reading site](../README.md)) discovers every `design/<slug>.json` at build time, lists them newest first, and renders each at its own link, `#/design/<slug>`. There is no index to edit. To publish a tutorial, add one data file and open a pull request.
+Each file in this folder is one systems-design tutorial. The site (the **Systems design** section of the [notebook site](https://nickstrad.github.io/systems-engineering-notebook/#/design)) discovers every `design/<slug>.json` at build time, lists them newest first, and renders each at its own link, `#/design/<slug>`. There is no index to edit. To publish a tutorial, add one data file and open a pull request.
 
 The template to imitate is [`url-shortener.json`](url-shortener.json): it uses every block type and both widget kinds. Read it before writing a new tutorial.
 
