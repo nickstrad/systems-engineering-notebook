@@ -5,3 +5,6 @@
 node_modules/
 /dist/
 /archive/pages/dist/
+/.data/
+/playwright-report/
+/test-results/

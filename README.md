@@ -14,14 +14,20 @@ A personal workspace for studying distributed systems, developing designs, and l
 
 ## Run locally
 
-Use Node.js 22.12+ or 24+.
+Use Node.js 22.13+ or 24+.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173). The Vite app runs the fake-data walkthroughs. Prototype changes stay in the current browser. Use `npm run build` for the production bundle and `npm run preview` to serve it locally.
+Open [127.0.0.1:5173](http://127.0.0.1:5173). **Local workspace** creates and resumes conversations in `.data/workspace.sqlite`. The demo walkthroughs store their changes in the current browser.
+
+Vite serves the workspace API on loopback during development and local preview. Use `npm run build` for the client bundle and `npm run preview` for the local preview.
+
+Set server configuration in the environment or `.env.development.local`. `LAB_DB_PATH` overrides the SQLite path. `LAB_MODEL_MODE` defaults to `fixture`. The gateway configuration accepts `AI_GATEWAY_API_KEY` or `AI_API` and defaults to `google/gemini-2.5-flash-lite` through `LAB_MODEL_ID`. `LAB_MODEL_TIMEOUT_MS`, `LAB_MODEL_MAX_OUTPUT_TOKENS`, and `LAB_MODEL_MAX_INPUT_CHARS` control model limits. This workspace slice only stores conversation records.
+
+Run `npm test` for repository and API tests. Run `npx playwright install chromium` once, then `npm run test:e2e` for the browser walkthrough against a temporary SQLite database.
 
 ## Notebook archive
 

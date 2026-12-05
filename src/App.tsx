@@ -4,9 +4,10 @@ import { BriefEditor, Build, EvidenceImport, LabIndex, ProjectLink, Run } from "
 import { itemTabs, useSession, type ItemTab } from "./prototype/session";
 import { Conversation, CreateItem, ItemIndex, Library, RecoverSource, Source, Synthesis, Workspace, getItemTab, type ViewProps } from "./prototype/Study";
 import { Action, Heading, Panel } from "./prototype/ui";
+import { LocalConversation, LocalWorkspace, localWorkspacePath } from "./workspace/Workspace";
 
 const surfaces = [
-  ["Workspace", "/workspace"], ["Items", "/items"], ["Library", "/library"], ["Lab", "/lab"],
+  ["Local workspace", localWorkspacePath], ["Demo workspace", "/workspace"], ["Items", "/items"], ["Library", "/library"], ["Lab", "/lab"],
 ] as const;
 
 const slices = [
@@ -20,6 +21,7 @@ const slices = [
 function Home() {
   return <>
     <Heading title="Engineering Lab">Walk through a fencing investigation using illustrative data. Changes are saved in this browser.</Heading>
+    <div className="actions"><Action to={localWorkspacePath}>Open local workspace</Action></div>
     <div className="cards walkthroughs">{slices.map((slice) => <Panel key={slice.title} title={slice.title}>
       <p>{slice.description}</p><Action to={slice.to}>{slice.action}</Action>
     </Panel>)}</div>
@@ -68,6 +70,8 @@ export default function App() {
   const props = { session, change };
   const [route, query] = path.split("?");
   const params = new URLSearchParams(query);
+  const localThreadId = route.startsWith(`${localWorkspacePath}/`) ? route.slice(localWorkspacePath.length + 1) : undefined;
+  const isLocalWorkspace = route === localWorkspacePath || localThreadId !== undefined;
   const tab = itemTabs.find((name) => route === `/items/${name}`);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -75,6 +79,7 @@ export default function App() {
   }, [path]);
   const pages: Record<string, ReactNode> = {
     "/": <Home />,
+    [localWorkspacePath]: <LocalWorkspace />,
     "/workspace": <Workspace {...props} />,
     "/workspace/thread": <><Heading title="Discussion">Ask about the reading and keep what you learn in the discussion.</Heading><Conversation {...props} /></>,
     "/items": <ItemIndex {...props} />,
@@ -99,10 +104,10 @@ export default function App() {
       <nav aria-label="Main navigation">
         {surfaces.map(([label, to]) => <a key={to} href={`#${to}`} aria-current={(route === to || route.startsWith(`${to}/`)) ? "page" : undefined}>{label}</a>)}
       </nav>
-      <p className="demo-label">Fake data prototype</p>
+      <p className="demo-label">{isLocalWorkspace ? "Saved on this computer" : "Fake data prototype"}</p>
     </header>
     <main className="content" id="workspace-content" tabIndex={-1}>
-      {tab ? <Item {...props} tab={tab} path={path} from={getItemTab(params.get("from"))} /> : pages[route] ?? <><Heading title="View unavailable" /><Action to="/">Open walkthroughs</Action></>}
+      {localThreadId !== undefined ? <LocalConversation id={localThreadId} /> : tab ? <Item {...props} tab={tab} path={path} from={getItemTab(params.get("from"))} /> : pages[route] ?? <><Heading title="View unavailable" /><Action to="/">Open walkthroughs</Action></>}
     </main>
   </div>;
 }

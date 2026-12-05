@@ -1,0 +1,66 @@
+# Local V1 implementation
+
+Source of truth for decisions, slice acceptance, and review status. The [delivery plan](../docs/delivery.md) retains the product direction and [vertical slices](../docs/vertical-slices.md) describe the reviewed interactions.
+
+## 0. Work log
+
+| When | Entry |
+| --- | --- |
+| 2026-12-05 | Astra reviewed the prototype and proposed R0–R3. The reader authorized continuing through the slices, with a review and commit before proceeding. |
+| 2026-12-05 | R0 started with Sol. Docker daemon and cached PostgreSQL/SeaweedFS images available. Initial committed baseline is `7b2cbdf`. The builder/reviewer roles are available under `.claude/agents`. |
+| 2026-12-05 | R0 review found that direct Playwright execution could select developer SQLite and that the Node minimum needed to match node:sqlite. Sent both fixes to Sol. |
+| 2026-12-05 | R0 reviewed clean. Astra independently passed four unit/property tests and three Playwright tests after both fixes. Ready to land R0. |
+
+## 1. Goal
+
+Deliver a local V1 for reading, asking questions, practicing systems reasoning and evaluating evidence. Preserve the prototype's responsive layouts. Automated journeys use canned responses and temporary SQLite with no real model calls. The live development gateway is opt-in and server-side.
+
+## 2. Decisions
+
+| ID | Question | Decision | Status |
+| --- | --- | --- | --- |
+| Q1 | Local runtime | Vite/React with tRPC, React Query, explicit SQL, centralized dotenv and Zod config. | Agreed |
+| Q2 | Model | Vercel AI SDK gateway. Configurable low-cost default `google/gemini-2.5-flash-lite`. Server accepts `AI_API` or `AI_GATEWAY_API_KEY`. Tests force the canned provider and skip dotenv. | Agreed |
+| Q3 | Durable boundaries | SQLite for offline tests and local fallback. Use replaceable relational and blob adapters. Attempt Docker PostgreSQL and SeaweedFS before claiming parity. | Agreed |
+| Q4 | Access | Better Auth email/password for an explicitly provisioned owner. Public registration is closed. Keep unauthenticated development slices on loopback. | Agreed |
+| Q5 | Tests and code | Playwright connects through actual local routes. Use fast-check for useful domain invariants and Effect for typed effectful boundaries. Keep features readable and avoid premature abstraction. | Agreed |
+| Q6 | Activation | Serve the existing fixture prototype while building the durable local V1. Confirm each path on the real local stack and keep fallback scope explicit. | Agreed |
+
+## 3. Vocabulary
+
+- **Canned provider** returns deterministic text and widget descriptions inside the test process.
+- **Evidence gate** records a verdict on a specific design, property and implementation revision.
+- **Knowledge store** indexes reusable facts under `docs/knowledge` using the repository's local `kb` config.
+
+## 7. Status and backlog
+
+| Status | Item | Notes |
+| --- | --- | --- |
+| Built | Responsive Vite walkthroughs and typed fake widget descriptions | Existing prototype through `7b2cbdf`. |
+| In flight | R0 durable workspace | Starts the local app's server-backed path. |
+| Next | R1 reading and Q&A, R2 engineering investigation, R3 owner access and Docker verification | Sequential reviewed commits. |
+| Deferred | Hosted deployment and full historical import | Validate the local V1 first. |
+
+## 9. APIs and contracts
+
+| Slice | Contract |
+| --- | --- |
+| R0 | Workspace procedures list, create and read durable conversations. Unknown IDs return a typed missing result. Repository, typed config and test harness establish the local boundary. |
+| R1 | Authorized app-selected text references are the only excerpts sent for a reading turn. A chat provider returns a typed answer through the same abstraction in fixture and gateway modes. The supplied request and its retry share durable identity. Widgets have bounded fields and a text fallback. |
+| R2 | Reviewed updates reject stale base revisions. Brief export pins the specification. Import and gate evaluation identify the exact evidence revision and linked implementation. Learner-authored synthesis has its own lifecycle. |
+| R3 | All private routes are session-gated outside offline fixtures. Public signup is closed. Docker PostgreSQL and SeaweedFS have verified local behavior or documented fallback. |
+
+## 10. Work breakdown
+
+### 10a. Local V1
+
+| ID | Task | Owner | Reviewer | Done when |
+| --- | --- | --- | --- | --- |
+| R0 | Durable workspace, SQLite and deterministic browser harness. | Opus medium / Sol medium | Opus high / Astra high | Build passes. Playwright creates, lists and reopens a durable conversation from a second browser context. Repository tests cover migration and persistence. |
+| R1 | Reading upload or paste, explicit source selection, cited Q&A, validated widgets, failure/retry and takeaway. | Opus medium / Sol medium | Opus high / Astra high | Playwright runs a reading session and reopens a cited passage. Tests exercise reply shape and retry behavior with canned data. AI Gateway is available for explicit manual use. |
+| R2 | Engineering item, versioned review, pinned brief, manual evidence and project link, synthesis. | Opus medium / Sol medium | Opus high / Astra high | Playwright follows the full investigation and reloads it. Tests exercise stale writes, duplicate or unresolved evidence and exact revisions. |
+| R3 | Owner auth, route enforcement, Docker service adapters and full local verification. | Opus medium / Sol medium | Opus high / Astra high | Authenticated Playwright with SQLite exercises protected routes and resumes work. Run Docker adapter smoke tests or demonstrate the documented fallback. Check phone and desktop widths. |
+
+### 10c. Working protocol
+
+The [builder role](../.claude/agents/lab-v1-builder-strong.md) runs as Opus medium or Sol medium. The [reviewer role](../.claude/agents/lab-v1-reviewer.md) runs as Opus high or Astra high. The controlling agent records decisions and owns commits. Sol builds one slice at a time without committing. Astra reviews that slice, reproduces its acceptance checks and ranks findings. Sol addresses actionable findings and Astra rechecks before the controlling agent commits. Keep the work log append-only. For resumption, read its last entries and compare `git status` with `git log -5`. An uncommitted slice remains in flight.
