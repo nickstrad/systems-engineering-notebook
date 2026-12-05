@@ -3,7 +3,7 @@
 Keep one substantial book active. When time allows, choose a paper, blog post or selected chapter alongside it. Favor mechanisms you can implement, probe or test. This file is the source of truth for the queues and reading history. Only the reader can confirm a start, pause, resumption or completion.
 
 Delegate the mechanics. Master the principles. Retain ownership of correctness.  
-Goal: become an engineer who can design, reason about, validate, diagnose and operate sophisticated software, even when AI writes most of the code. TigerBeetle-style rigor is about evidence of correctness, not merely generating an implementation.
+Goal: become a top-1%-caliber distributed systems and data-intensive applications engineer who can design, implement, reason about, validate, diagnose and operate unfamiliar high-performance systems, even when AI writes most of the code. Build transferable depth suitable for demanding infrastructure and database teams; see [learning scope](learning-scope.md). The practice repos are not the target curriculum. TigerBeetle-style rigor is about evidence of correctness, not merely generating an implementation.
 
 ## 1. Learning priorities
 
@@ -42,7 +42,7 @@ Own: critical code paths, concurrency, resource lifetimes and bottleneck diagnos
 
 ## 4. Build a reusable verification lab
 
-Use Ubuntu, K3s, DigitalOcean and OpenTelemetry as a proving ground for mini-gateway, Strata and future projects. Put reusable execution and observation tooling in lab-tools; keep project-specific invariants and simulation logic with each project.  
+Use Ubuntu, K3s, DigitalOcean and OpenTelemetry as a proving ground for independent experiments and new or existing practice projects. Choose the exercise for the skill, not the skill for the project. Put reusable execution and observation tooling in lab-tools; keep project-specific invariants and simulation logic with each project.  
 Have AI build continuous runners for property tests, DST, fault injection, benchmarks and multi-day Release It!-style stress tests. Retain commit IDs, seeds, configurations, environment details, logs, traces, metrics and replay commands. Minimize failures and turn them into regression tests.  
 Exercise crashes, restarts, partitions, slow disks, CPU throttling, memory pressure, contention and overload as applicable. Distinguish simulated failures from real-environment failures. A million passing seeds are weak evidence if the relevant fault is never exercised.
 
@@ -55,7 +55,7 @@ Lower: The Little Prover, The Little Typer and mastering Lean syntax. Learn form
 
 ### Longer-term goal — operate a small paid developer platform
 
-Eventually I would like to be able to sell access to software I build. A hosted mini-gateway or object store is a way to practice that ambition. The weekly reading search should reward work that connects a customer promise to a design decision and a test. My main learning priorities remain systems judgment, mechanisms and verification.
+Eventually I would like to be able to sell access to software I build. A hosted service is one way to practice that ambition; the examples below are illustrative, not required product directions. The weekly reading search should reward work that connects a customer promise to a design decision and a test. My main learning priorities remain systems judgment, mechanisms and verification.
 
 | Prototype | Customer promise | Evidence I would want before offering access |
 | --- | --- | --- |

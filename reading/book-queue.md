@@ -1,5 +1,7 @@
 # Longer-book queue
 
+Selection policy: prioritize transferable systems expertise and critical learning gaps, not current practice repos. See [learning scope](../engineering/learning-scope.md). This is the existing sequence pending a fresh gap-driven review under rubric v1.2; preserve confirmed status and do not assume that testing or storage must dominate the next selection.
+
 1. Finish **Introduction to Reliable and Secure Distributed Programming** (90).
 2. **Property-Based Testing with PropEr** (94) is the next focused book. Start with state-machine models and shrinking.
 3. Choose **Build Your Own Database From Scratch in Go** (91) for an implementation or **Database Internals** (91) for a study of storage structures and recovery.

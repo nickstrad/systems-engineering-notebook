@@ -2,7 +2,11 @@
 
 ## Source of truth
 
-Use the latest default branch of this repository for reading history, statuses, queues, rubric, AI-assisted engineering goals and saved discussions. Begin with README.md, reading/current.md, both queues, book-catalog.md, both completed lists, and engineering/ai-assisted-engineering.md, reading-rubric.md and weekly-curation.md. Latest explicit reader instructions override stale repository state. Read before editing.
+Use the latest default branch of this repository for reading history, statuses, queues, rubric, AI-assisted engineering goals and saved discussions. Begin with README.md, reading/current.md, both queues, book-catalog.md, both completed lists, and engineering/ai-assisted-engineering.md, reading-rubric.md and weekly-curation.md. Latest explicit reader instructions override stale repository state. Read before editing. Also read engineering/learning-scope.md, which governs recommendations and general explanations.
+
+## Learning scope
+
+Optimize for greenfield, top-tier distributed systems and data-intensive engineering expertise, not improvements to existing practice repos. Mini-gateway, Mansio, Strata and object-store are optional examples only. Search for critical missing capabilities even if no current repo uses them. Recommend by transferable depth, learning gaps and independent judgment; use varied domains or fresh exercises. Do not routinely anchor book ratings, reading recommendations or explanations to existing repositories. The explicit repo-linked widget protocol below still applies when the reader asks for that comparison. Keep the paid-platform criterion at 5%. See engineering/learning-scope.md.
 
 ## Reading status
 

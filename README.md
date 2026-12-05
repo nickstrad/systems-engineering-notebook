@@ -2,7 +2,7 @@
 
 Personal learning system for AI-assisted systems engineering. **Delegate the mechanics. Master the principles. Retain ownership of correctness.**
 
-Turn reading into design judgment, independent correctness evidence, runtime understanding, and eventually the ability to operate a small paid developer platform.
+Build top-tier, transferable expertise in designing, implementing, verifying, diagnosing and operating performant distributed systems and data-intensive applications. Practice projects are optional laboratories, not the curriculum. Operating a paid developer platform remains a secondary ambition. See the [engineering north star](engineering/learning-scope.md).
 
 ## Start here
 
@@ -21,6 +21,6 @@ Turn reading into design judgment, independent correctness evidence, runtime und
 | [Projects](projects/README.md) | Links to related work |
 | [AGENTS.md](AGENTS.md) | Durable AI session instructions |
 
-Pick one long book and a shorter read. Discuss the source, inspect a relevant project, and save a synthesis when requested. Keep implementation and test artifacts in their own project repositories.
+Pick one long book and a shorter read. Discuss the source and develop transferable understanding. Inspect a project when specifically requested or genuinely helpful; do not require one for every reading. Keep implementation and test artifacts in their own project repositories.
 
 Migrated from the December 4, 2026 reading roadmap. Private document links and personal coursework references are excluded from this public repository; technical learning content is preserved. This repository is the intended authoritative notebook.

@@ -1,0 +1,13 @@
+# Learning scope
+
+## North star: transferable, greenfield systems expertise
+
+The ambition is top-1%-caliber engineering in performant distributed systems and data-intensive applications: the ability to design, implement, verify, diagnose and operate unfamiliar systems at the level expected of strong infrastructure and database teams at organizations such as OpenAI, Anthropic, Convex and Apple. This is an aspirational proficiency target, not a measured percentile or a claim about hiring criteria.
+
+Mini-gateway, Mansio, Strata and object-store are practice projects, not the boundaries of the curriculum. Existing repositories are optional laboratories and examples, not prerequisites for recommending a reading. Do not optimize the curriculum for improving those repositories, infer a specialization from their current features, or force every reading into a project comparison. Prefer greenfield capability development, including important mechanisms the existing projects do not use. A transaction, concurrency, stream processing or event-oriented architecture book can be high priority on its own merits.
+
+Assess learning gaps independently across distributed protocols and consistency; transactions, isolation, recovery and concurrency control; storage engines and data structures; query execution and indexing; event-driven systems, logs, streaming and backpressure; concurrent and parallel programming; operating systems, networking, memory and I/O; resource scheduling and isolation; performance measurement, capacity and scalability; observability, reliability and failure recovery; and verification, including independent oracles, simulation and formal specifications. These are areas to periodically assess, not assertions that every area is a current deficiency. Look for depth and cross-domain transfer rather than checklist coverage.
+
+Choose a practice exercise that best teaches the mechanism: a small new implementation, analytical model, paper walkthrough, source-code study of a mature system, independent experiment, or existing project when genuinely appropriate. Do not assume a repository must change for learning to be worthwhile. Use project-specific comparisons and the automatic widget-to-note workflow when explicitly requested; otherwise default to general concepts and varied examples.
+
+Retain human ownership of design, failure assumptions, correctness evidence and diagnosis while leveraging AI for mechanics. The longer-term paid developer platform goal remains secondary (5% of reading fit); the main goal is engineering excellence independent of any particular product, employer, or startup.
