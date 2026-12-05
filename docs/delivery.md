@@ -4,13 +4,13 @@ The [platform brief](../systems-engineering-lab-platform.md) describes the produ
 
 1. Define supported learner flows, including entry points, decisions, recovery paths and observable outcomes. See [flows](flows.md).
 2. Define the views, panels and dialogs each flow requires. See the [view inventory](views.md).
-3. Build interactive views using fake data and predictable state changes. Exercise each flow through the same navigation the real product will use.
+3. Build interactive views as [vertical slices](vertical-slices.md) using fake data and predictable state changes. Exercise each flow through the same navigation the real product will use.
 4. Iterate on the views and flows together. Review the study-only, experiment and POC paths, narrow layout, transitions and failure states before moving on.
 5. Derive persistence and content schemas from the reviewed views and transitions. Identify authority, versioning, provenance, relationships, and invariants before choosing representations and migrations.
 6. Design the application API from those schemas and flows. Specify authorization, validation, error/retry semantics and the behavior of long-running or streamed operations.
 7. Implement and verify the real version in working slices. Replace fake-data boundaries with the application API and provider adapters, then verify migration and deployment separately.
 
-The current change covers steps 1 and 2 as review drafts, a basic Vite foundation, and the notebook archive. The archived catalogs, tutorial schema, validator, renderer and lessons are inputs to later decisions about importing existing content.
+Steps 1 and 2 have review drafts. Step 3 has connected fake-data walkthroughs and responsive acceptance criteria. The archived catalogs, tutorial schema, validator, renderer and lessons are inputs to later decisions about importing existing content.
 
 ## Stack and code structure for the real app
 

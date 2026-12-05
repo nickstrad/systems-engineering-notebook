@@ -41,7 +41,7 @@ The prototype can use `/workspace` for conversations, `/items` for Engineering I
 
 ## Prototype walkthroughs
 
-Use clearly labeled fake records in the next phase. Start with these walkthroughs and extend fixtures to cover the rest of the inventory before settling schemas.
+See the [vertical slices](vertical-slices.md) for the implemented fake-data paths and device checks. Use these walkthroughs to extend fixture coverage before settling schemas.
 
 1. **Study only.** Start from a broadcast reading. Open a cited passage, reveal a hint and reasoning, review a synthesis, pause the item and resume it. Keep a second conversation without an item.
 2. **Design revision.** Open a design with a diagram and estimator. Accept a revision, reject another proposal, then resolve a stale proposal and inspect the prior accepted version. Repeat the navigation on a narrow layout with a chat draft in progress.

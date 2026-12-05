@@ -1,39 +1,106 @@
-const engineeringFlows = [
-  {
-    title: "Study & Reason",
-    description: "Discuss a source, examine a mechanism, and synthesize what you learned.",
-  },
-  {
-    title: "Experiment & Validate",
-    description: "Define a hypothesis, plan an independent check, and review the evidence.",
-  },
-  {
-    title: "Build & Operate",
-    description: "Link a project revision and evaluate it against its acceptance gates.",
-  },
+import { useEffect, type ReactNode } from "react";
+import { Design, Properties, Proposal } from "./prototype/Design";
+import { BriefEditor, Build, EvidenceImport, LabIndex, ProjectLink, Run } from "./prototype/Lab";
+import { itemTabs, useSession, type ItemTab } from "./prototype/session";
+import { Conversation, CreateItem, ItemIndex, Library, RecoverSource, Source, Synthesis, Workspace, type ViewProps } from "./prototype/Study";
+import { Action, Heading, Panel } from "./prototype/ui";
+
+const surfaces = [
+  ["Workspace", "/workspace"], ["Items", "/items"], ["Library", "/library"], ["Lab", "/lab"],
 ] as const;
 
+const slices = [
+  { title: "Study and synthesize", description: "Follow a citation, create an item, and review what you learned.", to: "/workspace/thread", action: "Open discussion" },
+  { title: "Specify and revise", description: "Compare a proposed design with its accepted revision and inspect the property.", to: "/items/design", action: "Open design" },
+  { title: "Experiment and evaluate", description: "Export a brief, attach a sample run, and review the result.", to: "/lab/brief", action: "Open experiment" },
+  { title: "Build and review gates", description: "Link a project revision and assess a gate against its evidence.", to: "/items/build", action: "Open build" },
+  { title: "Recover a source", description: "Replace a failed extraction with a passage and reopen its citation.", to: "/library/recover", action: "Open recovery" },
+] as const;
+
+function Home() {
+  return <>
+    <Heading title="Engineering Lab">Walk through a fencing investigation using illustrative data. Changes are saved in this browser.</Heading>
+    <div className="cards walkthroughs">{slices.map((slice) => <Panel key={slice.title} title={slice.title}>
+      <p>{slice.description}</p><Action to={slice.to}>{slice.action}</Action>
+    </Panel>)}</div>
+  </>;
+}
+
+function Item({ session, change, tab }: ViewProps & { tab: ItemTab }) {
+  const item = session.item;
+  if (!item) return <><Heading title="Open an engineering item">Create an item from the sample discussion to unlock its workspace.</Heading>
+    <Action to="/items/create">Review engineering item</Action></>;
+  const props = { session, change };
+  const artifact: Record<ItemTab, ReactNode> = {
+    discuss: <Panel title="Objective"><p>{item.objective}</p>
+      <p>{session.reviewed ? "Synthesis reviewed" : "Synthesis awaiting review"}</p><Action to="/items/synthesis">Open synthesis</Action>
+    </Panel>,
+    design: <Design {...props} />,
+    properties: <Properties {...props} />,
+    experiments: <Panel title="Experiments"><p>{session.brief ? "Fencing experiment brief saved" : "Prepare an experiment from the current design."}</p>
+      <div className="actions"><Action to="/lab/brief">Open experiment brief</Action>{session.evidence && <a href="#/lab/run">Open linked run</a>}</div>
+    </Panel>,
+    build: <Build {...props} />,
+    synthesis: <Synthesis {...props} />,
+  };
+  return <>
+    <Heading title={item.title}>{item.objective}</Heading>
+    <div className="actions">
+      <span className="status" role="status">{item.paused ? "Paused" : "Active"}</span>
+      <button onClick={() => change({ item: { ...item, paused: !item.paused } })}>{item.paused ? "Resume item" : "Pause item"}</button>
+      <a href="#/items">All items</a>
+    </div>
+    <nav aria-label="Item views" className="item-nav">
+      {itemTabs.map((name) => <a href={`#/items/${name}`} key={name} aria-current={name === tab ? "page" : undefined}>{name}</a>)}
+    </nav>
+    <div className="item-grid">
+      <div className={tab === "discuss" ? "" : "wide-conversation"} aria-label="Discussion panel">
+        <Conversation {...props} itemTab={tab} />
+      </div>
+      <div className={tab === "discuss" ? "wide-artifact" : ""} aria-label="Artifact panel">{artifact[tab]}</div>
+    </div>
+  </>;
+}
+
 export default function App() {
-  return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-6 py-12 sm:px-12 sm:py-20">
-      <header className="border-b border-rule pb-10 sm:pb-14">
-        <p className="mb-5 font-mono text-sm text-accent">Platform scaffold</p>
-        <h1 className="max-w-3xl font-serif text-5xl leading-[0.95] tracking-tight sm:text-7xl">
-          Systems Engineering Lab
-        </h1>
-        <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
-          A workspace for exploring distributed systems, developing designs, and reviewing
-          evidence from experiments and implementations.
-        </p>
-      </header>
-      <ul className="grid gap-px bg-rule sm:grid-cols-3" aria-label="Engineering flows">
-        {engineeringFlows.map(({ title, description }) => (
-          <li className="bg-paper px-0 py-6 sm:px-6 sm:first:pl-0" key={title}>
-            <h2 className="font-serif text-2xl">{title}</h2>
-            <p className="mt-2 leading-relaxed text-muted">{description}</p>
-          </li>
-        ))}
-      </ul>
+  const { session, change, path } = useSession();
+  const props = { session, change };
+  const route = path.split("?")[0];
+  const tab = itemTabs.find((name) => route === `/items/${name}`);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.getElementById("workspace-content")?.focus({ preventScroll: true });
+  }, [path]);
+  const pages: Record<string, ReactNode> = {
+    "/": <Home />,
+    "/workspace": <Workspace {...props} />,
+    "/workspace/thread": <><Heading title="Discussion">Explore the fixture before keeping it as an engineering item.</Heading><Conversation {...props} /></>,
+    "/items": <ItemIndex {...props} />,
+    "/items/create": <CreateItem {...props} />,
+    "/items/proposal": <Proposal {...props} />,
+    "/library": <Library {...props} />,
+    "/library/source": <Source {...props} path={path} />,
+    "/library/recover": <RecoverSource {...props} />,
+    "/lab": <LabIndex {...props} />,
+    "/lab/brief": <BriefEditor {...props} />,
+    "/lab/import": <EvidenceImport {...props} />,
+    "/lab/run": <Run {...props} />,
+    "/lab/project": <ProjectLink {...props} />,
+  };
+  return <div className="shell">
+    <a href="#workspace-content" className="skip-link" onClick={(event) => {
+      event.preventDefault();
+      document.getElementById("workspace-content")?.focus();
+    }}>Skip to content</a>
+    <header className="rail">
+      <a className="brand" href="#/">Systems Engineering Lab</a>
+      <nav aria-label="Main navigation">
+        {surfaces.map(([label, to]) => <a key={to} href={`#${to}`} aria-current={(route === to || route.startsWith(`${to}/`)) ? "page" : undefined}>{label}</a>)}
+      </nav>
+      <p className="demo-label">Fake data prototype</p>
+    </header>
+    <main className="content" id="workspace-content" tabIndex={-1}>
+      {tab ? <Item {...props} tab={tab} /> : pages[route] ?? <><Heading title="View unavailable" /><Action to="/">Open walkthroughs</Action></>}
     </main>
-  );
+  </div>;
 }
