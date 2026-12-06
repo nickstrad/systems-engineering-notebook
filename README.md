@@ -19,6 +19,7 @@ Use Node.js 22.13+ or 24+. Run `make` to list the local commands.
 
 | Command | Purpose |
 | --- | --- |
+| `make auth-secret` | Generate a fresh Better Auth secret for `LAB_AUTH_SECRET`. |
 | `make install browsers` | Install dependencies and Playwright Chromium. |
 | `make dev` | Start the SQLite workspace with canned answers. |
 | `make dev-docker` | Start PostgreSQL, SeaweedFS, and the app with canned answers. |
@@ -32,7 +33,7 @@ Use Node.js 22.13+ or 24+. Run `make` to list the local commands.
 
 The Docker targets default to `.env.docker.local` and the `systems-engineering-lab` Compose project. Use `DOCKER_ENV_FILE=.env.development.local` if the Docker settings below are in that file. Use `PORT=5182` or `SQLITE_PORT=5174` to change the app port. Stop the current Vite process before switching modes in the same checkout. For first-time owner setup, `make owner-sqlite` and `make owner-docker` use the same credentials described below.
 
-See [the sample environment file](.env.example) for the AI Gateway token and owner authentication settings. Put your gateway token in the ignored `.env.development.local` as `AI_GATEWAY_API_KEY` or `AI_API`. One gateway token is sufficient for model access.
+See [the sample environment file](.env.example) for the AI Gateway token and owner authentication settings. Put your Gateway token and other app settings in the ignored `.env.local`. Use `AI_GATEWAY_API_KEY` or `AI_API`. Keep local container settings and connection strings in `.env.docker.local`. `make dev-gateway` reads both files.
 
 ```sh
 npm ci
@@ -40,7 +41,7 @@ npm run owner:provision
 npm run dev
 ```
 
-Before provisioning, set `LAB_AUTH_SECRET` to a random secret of at least 32 characters in the server environment or the ignored `.env.development.local` file. Retain it for later sessions. Supply `LAB_OWNER_EMAIL` and `LAB_OWNER_PASSWORD` for the bootstrap command. Use a password between 12 and 128 characters, then remove the bootstrap password from the environment or file. Provisioning is a one-time operation for the configured SQLite database.
+Before provisioning, run `make auth-secret` (or `openssl rand -hex 32`) and set its output as `LAB_AUTH_SECRET` in the ignored `.env.local` file. For production, generate a separate secret and put it in the server environment. Keep each environment’s secret stable across deployments so existing sessions stay valid. Supply `LAB_OWNER_EMAIL` and `LAB_OWNER_PASSWORD` for the bootstrap command. Use a password between 12 and 128 characters, then remove the bootstrap password from the environment or file. Provisioning is a one-time operation for the configured SQLite database.
 
 Sign in with that owner account to open the Local workspace. The fake-data demo remains available without signing in. Direct links to local conversations and investigations return to their original view after sign-in.
 
@@ -50,7 +51,7 @@ Brief exports contain the saved brief and its exact accepted design version. The
 
 Vite serves the workspace API on loopback during development and local preview. Use `npm run build` for the client bundle and `npm run preview` for the local preview. Provide the same `LAB_AUTH_SECRET` and any custom SQLite or reading paths in the environment when using preview, which reads production-mode configuration files.
 
-Set server configuration in the environment or `.env.development.local`. `LAB_DB_PATH` overrides the SQLite path. Reading originals use a `readings` directory next to the database unless `LAB_BLOB_ROOT` is set. `LAB_MODEL_MODE` defaults to `fixture`. The gateway configuration accepts `AI_GATEWAY_API_KEY` or `AI_API` and defaults to `google/gemini-2.5-flash-lite` through `LAB_MODEL_ID`. `LAB_MODEL_TIMEOUT_MS`, `LAB_MODEL_MAX_OUTPUT_TOKENS`, and `LAB_MODEL_MAX_INPUT_CHARS` control model limits. Fixture mode answers locally with canned examples. Set `LAB_MODEL_MODE=gateway` to use the chosen Gateway model’s general knowledge and web search when useful. Choose from the top models in the chatbox or open **Advanced** for the searchable live catalog, base token prices, and capabilities. The selected model is saved per conversation and recorded on new turns. The search-enabled step receives the current question only. Recent replies and optional reading excerpts are added separately for the answer. Answers appear after generation completes.
+Set server configuration in the environment or `.env.local`. `LAB_DB_PATH` overrides the SQLite path. Reading originals use a `readings` directory next to the database unless `LAB_BLOB_ROOT` is set. `LAB_MODEL_MODE` defaults to `fixture`. The gateway configuration accepts `AI_GATEWAY_API_KEY` or `AI_API` and defaults to `google/gemini-2.5-flash-lite` through `LAB_MODEL_ID`. `LAB_MODEL_TIMEOUT_MS`, `LAB_MODEL_MAX_OUTPUT_TOKENS`, and `LAB_MODEL_MAX_INPUT_CHARS` control model limits. Fixture mode answers locally with canned examples. Set `LAB_MODEL_MODE=gateway` to use the chosen Gateway model’s general knowledge and web search when useful. Choose from the top models in the chatbox or open **Advanced** for the searchable live catalog, base token prices, and capabilities. The selected model is saved per conversation and recorded on new turns. The search-enabled step receives the current question only. Recent replies and optional reading excerpts are added separately for the answer. Answers appear after generation completes.
 
 Run `npm test` for repository and API tests. Run `npx playwright install chromium` once, then `npm run test:e2e` for the browser walkthrough against temporary SQLite and reading storage with a test-only owner and fixture answers.
 
@@ -58,16 +59,23 @@ Run `npm test` for repository and API tests. Run `npx playwright install chromiu
 
 In **Library → Add a searchable reading**, upload a PDF or text/Markdown file, paste a transcript, or enter a public HTTPS article URL. Imports run one at a time. PDFs are capped at 2 MiB and 250 pages, with an additional limit of 180 extracted passages per source. Split a large book by chapter. The app keeps original bytes in the configured private object store or local filesystem and records PDF page numbers for citations. Chat searches indexed readings automatically. Open **Web search and context** in the chatbox to skip Library retrieval for a message. For public web research, you can also paste article titles or links directly into chat and ask Perplexity to look them up.
 
-To start with turbopuffer, add these to the ignored `.env.development.local` alongside your existing AI Gateway key, then restart the app.
+**Local Docker** selects pgvector when started with `make dev-gateway`. The Docker image extends the existing PostgreSQL 18 Alpine base with pgvector. Keep the existing Compose project and volumes. Plain SQLite development and canned-answer Docker start without a live search backend. Use `LAB_RAG_BACKEND=off` to save readings without indexing them.
+
+**Production mode** selects turbopuffer when the server environment contains the Gateway key and the following settings. For Vercel, put these in the project’s server environment when deploying the workspace API. The current Vite API serves local development and preview.
 
 ```dotenv
-LAB_RAG_BACKEND=turbopuffer
 TURBOPUFFER_API_KEY=<your-turbopuffer-key>
-LAB_TURBOPUFFER_REGION=<your-turbopuffer-region>
+LAB_TURBOPUFFER_REGION=gcp-us-central1
 LAB_TURBOPUFFER_NAMESPACE=<unique-name-for-this-workspace>
 ```
 
-Use a dedicated namespace name per workspace. The app adds a suffix for the embedding model and dimensions. Gateway embeds extracted passage text and chat questions. turbopuffer receives opaque chunk IDs and vectors. PostgreSQL or SQLite retains passage text and cached embeddings. To use pgvector, select `LAB_RAG_BACKEND=pgvector` and connect to PostgreSQL with the pgvector extension available. The standard local Compose image does not include that extension. Use a separate pgvector database or Neon with `CREATE EXTENSION IF NOT EXISTS vector`. Keep your existing application database when changing only a retrieval backend so you can select **Index reading** on saved sources and reuse the original embeddings. Archived catalog records do not supply full-text content.
+Set `LAB_RAG_BACKEND=pgvector`, `turbopuffer`, or `off` to override the environment default. To try turbopuffer locally, set the three settings above in `.env.local` plus `LAB_RAG_BACKEND=turbopuffer`. Use a dedicated namespace per workspace. The app adds an embedding-space suffix. Gateway embeds passage text and chat questions. turbopuffer receives opaque chunk IDs and vectors. PostgreSQL or SQLite retains passage text and cached embeddings. After switching backends, select **Index reading** on previously saved sources to reuse the embeddings.
+
+### Transcribe a scanned PDF
+
+Upload an image-only PDF in **Library → Add a searchable reading**. In **PDF transcription**, select a two-page preview or confirm a range of up to 20 physical pages. The local server sends up to three selected page images to AI Gateway concurrently and saves completed pages as they finish. Reopen the Library to resume interrupted pages or retry failures. When the range is ready, open **Review transcript**, correct any text, and select **Approve and save transcript**. Approval saves the corrected text and makes it eligible for indexing. Citations retain the physical PDF page numbers.
+
+In-app transcription requires Poppler (`brew install poppler` on macOS) on the machine running the workspace API. It defaults on in local Gateway mode. Use `LAB_OCR_MODE=off` to disable it. Hosted transcription needs a worker with Poppler, so production defaults to off. The CLI supports larger page ranges if a scan exceeds the single-source Library limits.
 
 ### Standalone PDF OCR experiment
 
@@ -82,7 +90,7 @@ The default is page 1 using Gemini 2.5 Flash Lite. Check a few pages before runn
 
 ## PostgreSQL and SeaweedFS
 
-SQLite and local reading files are the defaults. To start the Docker-backed workspace, set the following variables in the ignored `.env.development.local` or in the shell. Use locally generated credentials in place of the placeholders. The credentials in the PostgreSQL URL and the two S3 settings must match those supplied to their containers. URL-encode the PostgreSQL password if it contains reserved characters.
+SQLite and local reading files are the defaults. To start the Docker-backed workspace, set the following variables in the ignored `.env.docker.local` or in the shell. Use locally generated credentials in place of the placeholders. The credentials in the PostgreSQL URL and the two S3 settings must match those supplied to their containers. URL-encode the PostgreSQL password if it contains reserved characters.
 
 ```dotenv
 LAB_DOCKER_POSTGRES_PASSWORD=<postgres-password>

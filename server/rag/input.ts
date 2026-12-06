@@ -79,6 +79,19 @@ async function fetchArticle(value: string) {
   throw new Error("The article redirected too many times.");
 }
 
+export class ScannedPdf extends Error {
+  readonly bytes: Buffer;
+  readonly url: string | null;
+  readonly pages: number;
+
+  constructor(bytes: Buffer, url: string | null, pages: number) {
+    super("This PDF has no selectable text and needs OCR.");
+    this.bytes = bytes;
+    this.url = url;
+    this.pages = pages;
+  }
+}
+
 export async function readSource(input: SourceInput, download = fetchArticle) {
   const original = input.kind === "url" ? await download(input.url)
     : input.kind === "text" ? { bytes: Buffer.from(input.text), type: "text/plain", url: null }
@@ -117,7 +130,7 @@ export async function readSource(input: SourceInput, download = fetchArticle) {
           page.cleanup();
         }
       }
-      if (!blocks.length) throw new Error("This PDF has no selectable text. Run OCR or paste a transcript.");
+      if (!blocks.length) throw new ScannedPdf(bytes, url, pdf.numPages);
       return { bytes, type, url, blocks };
     } finally {
       await pdf.loadingTask.destroy();

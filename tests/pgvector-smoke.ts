@@ -10,8 +10,9 @@ const docker = (args: string[], env: NodeJS.ProcessEnv = process.env) =>
   execFileSync("docker", args, { stdio: ["ignore", "pipe", "inherit"], encoding: "utf8", env }).trim();
 
 // Only this fresh container ID is used for startup probes and cleanup.
+const image = process.env.LAB_TEST_PGVECTOR_IMAGE ?? "pgvector/pgvector:pg18";
 const id = docker(["run", "--rm", "--detach", "--publish", "127.0.0.1::5432",
-  "--env", "POSTGRES_PASSWORD", "pgvector/pgvector:pg18"], { ...process.env, POSTGRES_PASSWORD: password });
+  "--env", "POSTGRES_PASSWORD", image], { ...process.env, POSTGRES_PASSWORD: password });
 assert.match(id, /^[a-f0-9]{64}$/);
 try {
   const address = docker(["port", id, "5432"]);

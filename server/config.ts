@@ -3,7 +3,8 @@ import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
 
 const configSchema = z.object({
-  LAB_RAG_BACKEND: z.enum(["off", "pgvector", "turbopuffer", "fixture"]).default("off"),
+  LAB_RAG_BACKEND: z.enum(["off", "pgvector", "turbopuffer", "fixture"]).optional(),
+  LAB_OCR_MODE: z.enum(["off", "gateway"]).optional(),
   LAB_EMBEDDING_MODEL: z.string().trim().min(1).default("openai/text-embedding-3-small"),
   LAB_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(1).max(2048).default(1536),
   TURBOPUFFER_API_KEY: z.string().trim().optional(),
@@ -63,8 +64,12 @@ export function parseServerConfig(env: NodeJS.ProcessEnv, mode: string, root: st
   if (values.LAB_BLOBS === "s3" && (!endpoint || !bucket || !accessKeyId || !secretAccessKey)) {
     throw new Error("S3 mode requires LAB_S3_ENDPOINT, LAB_S3_BUCKET, LAB_S3_ACCESS_KEY_ID and LAB_S3_SECRET_ACCESS_KEY.");
   }
-  const backend = values.LAB_RAG_BACKEND;
   const embeddingApiKey = values.AI_GATEWAY_API_KEY || values.AI_API;
+  const production = mode === "production";
+  const suggestedBackend = production
+    ? embeddingApiKey && values.TURBOPUFFER_API_KEY && values.LAB_TURBOPUFFER_NAMESPACE ? "turbopuffer" : "off"
+    : values.LAB_DATABASE === "postgres" && gatewayApiKey ? "pgvector" : "off";
+  const backend = values.LAB_RAG_BACKEND ?? suggestedBackend;
   if ((backend === "pgvector" || backend === "turbopuffer") && !embeddingApiKey) {
     throw new Error("Library embeddings require AI_GATEWAY_API_KEY or AI_API.");
   }
@@ -75,9 +80,14 @@ export function parseServerConfig(env: NodeJS.ProcessEnv, mode: string, root: st
     throw new Error("turbopuffer requires TURBOPUFFER_API_KEY and LAB_TURBOPUFFER_NAMESPACE.");
   }
   if (backend === "fixture" && mode !== "test") throw new Error("Fixture RAG is available in test mode only.");
+  const ocrMode = values.LAB_OCR_MODE ?? (mode === "development" && gatewayApiKey ? "gateway" : "off");
+  if (ocrMode === "gateway" && !embeddingApiKey) {
+    throw new Error("Gateway OCR requires AI_GATEWAY_API_KEY or AI_API.");
+  }
   const databasePath = values.LAB_DB_PATH === ":memory:" ? ":memory:" : resolve(root, values.LAB_DB_PATH);
   return {
     databasePath,
+    ocr: { mode: backend === "fixture" ? "fixture" as const : ocrMode, apiKey: embeddingApiKey },
     rag: {
       backend, embeddingApiKey, embeddingModel: values.LAB_EMBEDDING_MODEL, dimensions: values.LAB_EMBEDDING_DIMENSIONS,
       turbopuffer: {

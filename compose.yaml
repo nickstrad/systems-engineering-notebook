@@ -1,6 +1,9 @@
 services:
   postgres:
-    image: postgres:18.7-alpine
+    image: systems-engineering-lab-postgres:18.7-vector0.8.7
+    build:
+      context: docker
+      dockerfile: postgres.Dockerfile
     environment:
       POSTGRES_DB: engineering_lab
       POSTGRES_USER: engineering_lab

@@ -8,7 +8,7 @@ COMPOSE_PROJECT ?= systems-engineering-lab
 
 compose = docker compose --env-file "$(DOCKER_ENV_FILE)" -p "$(COMPOSE_PROJECT)"
 
-.PHONY: help install browsers dev dev-docker dev-gateway owner-sqlite owner-docker \
+.PHONY: help install browsers auth-secret dev dev-docker dev-gateway owner-sqlite owner-docker \
         services-up services-down services-status services-logs build typecheck test \
         test-e2e test-docker test-pgvector check seed-archive kb-reindex
 
@@ -21,6 +21,9 @@ install: ## Install Node dependencies from the lockfile
 
 browsers: ## Install Chromium for Playwright
 	npx playwright install chromium
+
+auth-secret: ## Print a new secret for LAB_AUTH_SECRET
+	@openssl rand -hex 32
 
 dev: ## Start the SQLite/filesystem workspace on SQLITE_PORT (default 5173)
 	LAB_DATABASE=sqlite LAB_BLOBS=filesystem LAB_MODEL_MODE="$(MODEL_MODE)" npm run dev -- --port "$(SQLITE_PORT)" --strictPort
@@ -38,7 +41,7 @@ owner-docker: services-up ## Provision the PostgreSQL owner once, using configur
 	node --env-file="$(DOCKER_ENV_FILE)" --experimental-strip-types server/provision-owner.ts
 
 services-up: ## Start PostgreSQL and SeaweedFS in the persistent Compose project
-	$(compose) up -d --wait
+	$(compose) up -d --wait --build
 
 services-down: ## Stop the services and keep their named volumes
 	$(compose) down

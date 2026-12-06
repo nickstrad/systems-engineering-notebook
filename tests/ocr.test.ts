@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setTimeout } from "node:timers/promises";
-import { pageRange, transcribePages } from "../scripts/ocr-pdf.ts";
+import { pageRange } from "../scripts/ocr-pdf.ts";
+import { transcribePages } from "../server/rag/ocr-engine.ts";
 
 test("OCR page selection is explicit and cannot go past the document", () => {
   assert.deepEqual(pageRange("2-4", 5), [2, 3, 4]);

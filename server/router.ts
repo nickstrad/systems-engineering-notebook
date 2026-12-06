@@ -3,7 +3,8 @@ import { z } from "zod";
 import { conversationId, conversationTitle, type ConversationRepository } from "./conversations.ts";
 
 import type { RagLibrary } from "./rag/library.ts";
-import { sourceInput } from "./rag/input.ts";
+import { ocrApproval, ocrId, ocrSelection, type OcrLibrary } from "./rag/ocr-library.ts";
+import { ScannedPdf, sourceInput } from "./rag/input.ts";
 import type { ArchiveLibrary } from "./archive-library.ts";
 import type { DiscussionService } from "./discussion-service.ts";
 import { investigationCommand, itemInput } from "./investigation.ts";
@@ -11,7 +12,7 @@ import type { InvestigationStore } from "./investigation-store.ts";
 import { modelId } from "./model-catalog.ts";
 import { maxReadingBytes } from "./readings.ts";
 
-const trpc = initTRPC.context<{ conversations: ConversationRepository; ownerId: string | null; discussion?: DiscussionService; investigations?: InvestigationStore; archiveLibrary?: ArchiveLibrary; rag?: RagLibrary }>().create();
+const trpc = initTRPC.context<{ conversations: ConversationRepository; ownerId: string | null; discussion?: DiscussionService; investigations?: InvestigationStore; archiveLibrary?: ArchiveLibrary; rag?: RagLibrary; ocr?: OcrLibrary }>().create();
 const conversationInput = z.object({ conversationId });
 const readingId = z.uuid();
 const owner = trpc.procedure.use(({ ctx, next }) => {
@@ -31,14 +32,33 @@ const rag = owner.use(({ ctx, next }) => {
   if (!ctx.rag) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
   return next({ ctx: { rag: ctx.rag } });
 });
+const ocr = rag.use(({ ctx, next }) => {
+  if (!ctx.ocr) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+  return next({ ctx: { ocr: ctx.ocr } });
+});
 const digestId = z.string().regex(/^[a-f0-9]{64}$/);
 const revision = z.number().int().positive();
 
 export const appRouter = trpc.router({
   rag: trpc.router({
     list: rag.query(({ ctx }) => ctx.rag.list()),
-    add: rag.input(sourceInput).mutation(({ ctx, input }) => ctx.rag.add(input)),
+    add: ocr.input(sourceInput).mutation(async ({ ctx, input }) => {
+      try {
+        return await ctx.rag.add(input);
+      } catch (error) {
+        if (!(error instanceof ScannedPdf)) throw error;
+        const job = await ctx.ocr.stage(input, error);
+        return job.sourceId ? ctx.rag.reindex(job.sourceId) : { status: "needs-ocr" as const, job };
+      }
+    }),
     reindex: rag.input(digestId).mutation(({ ctx, input }) => ctx.rag.reindex(input)),
+    ocr: trpc.router({
+      list: ocr.query(({ ctx }) => ctx.ocr.list()),
+      select: ocr.input(ocrSelection).mutation(({ ctx, input }) => ctx.ocr.select(input)),
+      batch: ocr.input(ocrId).mutation(({ ctx, input }) => ctx.ocr.batch(input)),
+      approve: ocr.input(ocrApproval).mutation(({ ctx, input }) => ctx.ocr.approve(input)),
+      resumeApproval: ocr.input(ocrId).mutation(({ ctx, input }) => ctx.ocr.resumeApproval(input)),
+    }),
     passage: rag.input(digestId).query(({ ctx, input }) => ctx.rag.passage(input)),
   }),
   library: trpc.router({

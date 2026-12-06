@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { fakePdf } from "./support/pdf.ts";
 import { test } from "node:test";
 import { Effect } from "effect";
 import fc from "fast-check";
@@ -47,27 +48,6 @@ test("article extraction keeps the source URL and useful text", async () => {
   assert.match(source.blocks.map(({ text }) => text).join(" "), /Fencing tokens/);
   assert.ok(source.blocks.every(({ text }) => !text.includes("Menus")));
 });
-
-function fakePdf(pages: string[], fontSize = 12) {
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    `<< /Type /Pages /Kids [${pages.map((_, index) => `${4 + index * 2} 0 R`).join(" ")}] /Count ${pages.length} >>`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-  ];
-  for (const [index, text] of pages.entries()) {
-    const stream = text ? `BT /F1 ${fontSize} Tf 50 150 Td (${text}) Tj ET` : "";
-    objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + index * 2} 0 R >>`);
-    objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-  }
-  let pdf = "%PDF-1.4\n";
-  const offsets = objects.map((object, index) => {
-    const offset = pdf.length;
-    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
-    return offset;
-  });
-  return Buffer.from(pdf + `xref\n0 ${offsets.length + 1}\n0000000000 65535 f \n${offsets.map((offset) =>
-    `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${offsets.length + 1} /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`).toString("base64");
-}
 
 test("PDF extraction handles text pages and reports OCR for an image-only equivalent", async () => {
   const input = { kind: "file" as const, title: "Sample PDF", filename: "sample.pdf" };
@@ -136,4 +116,15 @@ test("configured live retrieval requires keys and test mode isolates them", () =
   assert.throws(() => parseServerConfig({ LAB_RAG_BACKEND: "turbopuffer", AI_API: "fixture" }, "development", "."), /TURBOPUFFER_API_KEY/);
   assert.throws(() => parseServerConfig({ LAB_RAG_BACKEND: "pgvector", AI_API: "fixture" }, "development", "."), /LAB_DATABASE=postgres/);
   assert.equal(parseServerConfig({ LAB_RAG_BACKEND: "turbopuffer", AI_API: "fixture" }, "test", ".").rag.backend, "off");
+});
+
+test("RAG defaults to local pgvector and configured production turbopuffer", () => {
+  const local = { LAB_DATABASE: "postgres", LAB_POSTGRES_URL: "postgres://example.test/db", LAB_MODEL_MODE: "gateway", AI_API: "fixture" };
+  const hosted = { ...local, TURBOPUFFER_API_KEY: "fixture", LAB_TURBOPUFFER_NAMESPACE: "fixture-workspace" };
+  assert.equal(parseServerConfig(local, "development", ".").rag.backend, "pgvector");
+  assert.equal(parseServerConfig(local, "production", ".").rag.backend, "off");
+  assert.equal(parseServerConfig(hosted, "production", ".").rag.backend, "turbopuffer");
+  assert.equal(parseServerConfig(hosted, "development", ".").rag.backend, "pgvector");
+  assert.equal(parseServerConfig({ ...hosted, LAB_RAG_BACKEND: "off" }, "production", ".").rag.backend, "off");
+  assert.equal(parseServerConfig(hosted, "test", ".").rag.backend, "off");
 });

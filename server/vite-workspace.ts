@@ -16,6 +16,7 @@ import { s3ReadingBlobs } from "./s3-readings.ts";
 import { digest } from "./rag/chunk.ts";
 import { fixtureRag, gatewayEmbedder, pgvectorIndex, turbopufferIndex } from "./rag/index.ts";
 import { maxSourceRequest } from "./rag/input.ts";
+import { createOcrLibrary, createGatewayOcrRunner, fixtureOcrRunner } from "./rag/ocr-library.ts";
 import { createRagLibrary } from "./rag/library.ts";
 import { appRouter } from "./router.ts";
 
@@ -49,16 +50,19 @@ export function workspaceServer(): Plugin {
           ? turbopufferIndex(turbopuffer.region, `${turbopuffer.namespace}-${digest(embedder.space).slice(0, 12)}`, turbopuffer.apiKey)
           : undefined);
       const rag = await createRagLibrary(connection.sql, blobs, embedder, index);
+      const ocrRunner = env.ocr.mode === "fixture" ? fixtureOcrRunner
+        : env.ocr.mode === "gateway" && env.ocr.apiKey ? createGatewayOcrRunner(env.ocr.apiKey) : undefined;
+      const ocr = await createOcrLibrary(connection.sql, blobs, rag, ocrRunner);
       const discussion = createDiscussionService(repository, await createDiscussionRepository(connection.sql),
         textReadingBlobs(blobs), createAnswerModel(env.model), env.model, createModelCatalog(env.model), rag);
       const investigations = await createInvestigationStore(connection.sql, repository);
       const archiveLibrary = await createArchiveLibrary(connection.sql);
-      return { ownerAuth, repository, discussion, investigations, archiveLibrary, rag };
+      return { ownerAuth, repository, discussion, investigations, archiveLibrary, rag, ocr };
     })().catch(async (error) => {
       await close();
       throw error;
     });
-    const { ownerAuth, repository, discussion, investigations, archiveLibrary, rag } = services;
+    const { ownerAuth, repository, discussion, investigations, archiveLibrary, rag, ocr } = services;
     httpServer?.once("close", () => void close().catch(() => {
       process.stderr.write("Workspace persistence did not close cleanly.\n");
     }));
@@ -68,7 +72,7 @@ export function workspaceServer(): Plugin {
       router: appRouter,
       createContext: async ({ req }) => ({
         ownerId: await ownerAuth.ownerFrom(fromNodeHeaders(req.headers)),
-        conversations: repository, discussion, investigations, archiveLibrary, rag,
+        conversations: repository, discussion, investigations, archiveLibrary, rag, ocr,
       }),
       maxBodySize: maxSourceRequest,
     });

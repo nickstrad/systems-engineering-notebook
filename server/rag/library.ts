@@ -2,8 +2,8 @@ import { TRPCError } from "@trpc/server";
 import { Effect } from "effect";
 import type { SqlDatabase } from "../database.ts";
 import type { ByteBlobs, Passage } from "../readings.ts";
-import { chunkerVersion, digest, paragraphChunker, type Chunk, type Chunker } from "./chunk.ts";
-import { readSource, type SourceInput } from "./input.ts";
+import { chunkerVersion, digest, paragraphChunker, type Chunk, type Chunker, type ReadingBlock } from "./chunk.ts";
+import { readSource, ScannedPdf, type SourceInput } from "./input.ts";
 import type { Embedder, VectorIndex, VectorRow } from "./index.ts";
 
 type Source = { id: string; title: string; url: string | null; filename: string | null; chunkCount: number };
@@ -54,22 +54,22 @@ export async function createRagLibrary(
   const passaged = (row: Record<string, unknown>) => (JSON.parse(String(row.chunks)) as Chunk[])[Number(row.position)];
   const inflight = new Map<string, ReturnType<typeof indexSource>>();
 
-  async function recordSource(input: SourceInput) {
-    const extracted = await loadSource(input).catch((error) => {
-      const message = error instanceof Error ? error.message : "Couldn’t open the source.";
-      throw new TRPCError({ code: "BAD_REQUEST", message });
-    });
-    const { bytes, type, url, blocks } = extracted;
+  async function recordExtracted({ title, url, filename, blocks, bytes, type, transcript }: {
+    title: string; url: string | null; filename: string | null; blocks: ReadingBlock[];
+    bytes: Buffer; type: string; transcript?: string;
+  }, beforeSave?: () => Promise<void>) {
     const checksum = digest(bytes);
-    const filename = input.kind === "file" ? input.filename : null;
-    const id = digest(JSON.stringify([chunkerVersion, checksum, input.title, url, filename]));
+    const key = [chunkerVersion, checksum, title, url, filename];
+    if (transcript !== undefined) key.push(transcript);
+    const id = digest(JSON.stringify(key));
     const chunks = chunker(id, blocks);
     if (!chunks.length || chunks.length > maxChunks) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "This reading is empty or too long. Try importing a chapter at a time." });
     }
+    if (beforeSave) await beforeSave();
     if (!await blobs.put(`rag-${checksum}`, bytes, type)) throw new Error("Couldn’t save source bytes.");
     await db.statement("INSERT INTO rag_sources VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING")
-      .run(id, input.title, url, filename, checksum, chunks.length, JSON.stringify(chunks));
+      .run(id, title, url, filename, checksum, chunks.length, JSON.stringify(chunks));
     return id;
   }
 
@@ -144,7 +144,19 @@ export async function createRagLibrary(
       return { primary: index?.name ?? null, sources };
     },
     async add(input: SourceInput) {
-      return reindex(await recordSource(input));
+      const extracted = await loadSource(input).catch((error) => {
+        if (error instanceof ScannedPdf) throw error;
+        const message = error instanceof Error ? error.message : "Couldn’t open the source.";
+        throw new TRPCError({ code: "BAD_REQUEST", message });
+      });
+      const filename = input.kind === "file" ? input.filename : null;
+      return reindex(await recordExtracted({ ...extracted, title: input.title, filename }));
+    },
+    async addTranscript(original: { bytes: Buffer; title: string; url: string | null; filename: string | null },
+      blocks: ReadingBlock[], fingerprint: string, beforeSave: () => Promise<void>) {
+      return reindex(await recordExtracted({
+        ...original, blocks, type: "application/pdf", transcript: fingerprint,
+      }, beforeSave));
     },
     reindex,
     async passage(id: string) {

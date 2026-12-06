@@ -2,12 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { inferRouterOutputs } from "@trpc/server";
 import { useState, type FormEvent } from "react";
 import type { AppRouter } from "../../server/router";
+import { OcrReadings } from "./OcrReadings";
 import { Panel } from "../prototype/ui";
 import { useTRPC } from "./api";
 
 const maxFileBytes = 2 * 1024 * 1024;
 type SourceKind = "text" | "file" | "url";
-type IndexResult = inferRouterOutputs<AppRouter>["rag"]["add"];
+type IndexResult = inferRouterOutputs<AppRouter>["rag"]["reindex"];
 const backendLabels = { turbopuffer: "turbopuffer", pgvector: "pgvector", fixture: "Test index" };
 
 function useSearchableReadings() {
@@ -15,7 +16,10 @@ function useSearchableReadings() {
   const queryClient = useQueryClient();
   const options = trpc.rag.list.queryOptions();
   const library = useQuery(options);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: options.queryKey });
+  const refresh = () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: options.queryKey }),
+    queryClient.invalidateQueries({ queryKey: trpc.rag.ocr.list.queryKey() }),
+  ]);
   const add = useMutation(trpc.rag.add.mutationOptions({ onSuccess: refresh }));
   const reindex = useMutation(trpc.rag.reindex.mutationOptions({ onSuccess: refresh }));
   const [kind, setKind] = useState<SourceKind>("file");
@@ -93,7 +97,7 @@ function SearchableReadingsView({ library, kind, setKind, error, busy, submit, a
           <label>Source title<input name="title" required maxLength={200} readOnly={busy} /></label>
           {kind === "file" && <>
             <label>Reading file<input name="file" type="file" accept=".pdf,.txt,.md,.markdown" disabled={busy} required /></label>
-            <p>Up to 2 MiB. Scanned PDFs need selectable text from OCR.</p>
+            <p>Up to 2 MiB. You can transcribe image-only PDFs after upload.</p>
           </>}
           {kind === "text" && <label>Reading text<textarea name="text" required rows={6} maxLength={100000} readOnly={busy} /></label>}
           {kind === "url" && <label>Article URL<input name="url" type="url" placeholder="https://" required maxLength={2048} readOnly={busy} /></label>}
@@ -101,8 +105,11 @@ function SearchableReadingsView({ library, kind, setKind, error, busy, submit, a
           {error && <p role="alert">{error}</p>}
         </form>
       </details>
-      {add.data?.source.id !== reindex.data?.source.id && <IndexStatus result={add.data} />}
+      {add.data?.status === "needs-ocr" && <p role="status">Scanned PDF saved. Open its transcription below.</p>}
+      {add.data && add.data.status !== "needs-ocr" && add.data.source.id !== reindex.data?.source.id &&
+        <IndexStatus result={add.data} />}
       <IndexStatus result={reindex.data} />
+      <OcrReadings />
       {reindex.isError && <p role="alert">Couldn’t index the reading. Try again.</p>}
       {library.data.sources.length > 0 && <ul className="event-list">{library.data.sources.map((source) => {
         const ready = source.indexed;
