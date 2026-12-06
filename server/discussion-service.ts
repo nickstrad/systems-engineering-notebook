@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { Effect, Result } from "effect";
 import type { ConversationRepository } from "./conversations.ts";
 import type { DiscussionRepository, Turn } from "./discussions.ts";
+import type { RagLibrary } from "./rag/library.ts";
 import type { ModelCatalog } from "./model-catalog.ts";
 import { boundedPrompt, type AnswerModel } from "./model.ts";
 import { maxReadingBytes, rankPassages, readingPassages, type ReadingBlobs } from "./readings.ts";
@@ -14,6 +15,7 @@ export function createDiscussionService(
   answerModel: AnswerModel,
   limits: { timeoutMs: number; maxInputChars: number },
   catalog?: ModelCatalog,
+  rag?: RagLibrary,
 ) {
   const notFound = () => new TRPCError({ code: "NOT_FOUND" });
   async function requireConversation(id: string) {
@@ -26,7 +28,7 @@ export function createDiscussionService(
   }
   function deadline() {
     // The provider times out first. The extra interval covers local read and SQLite work.
-    return Date.now() + limits.timeoutMs + 5_000;
+    return Date.now() + limits.timeoutMs + (rag?.enabled ? 25_000 : 5_000);
   }
   async function answer(turn: Turn) {
     const result = await Effect.runPromise(Effect.gen(function* () {
@@ -38,9 +40,12 @@ export function createDiscussionService(
         : [];
       const history = (yield* Effect.promise(() => repository.priorTurns(turn))).flatMap((prior) => prior.answer
         ? [{ question: prior.question, answer: prior.answer.text }] : []);
-      const prompt = boundedPrompt(turn.question, passages, history, limits.maxInputChars);
-      if (!prompt || (turn.sourceId && !prompt.passages.length)) return yield* Effect.fail("context-limit" as const);
-      return yield* answerModel(prompt, turn.attempt, turn.modelId);
+      const library = turn.useLibrary && rag ? yield* Effect.result(rag.retrieve(turn.question)) : undefined;
+      const libraryPassages = library && Result.isSuccess(library) ? library.success : [];
+      const prompt = boundedPrompt(turn.question, [...passages, ...libraryPassages], history, limits.maxInputChars);
+      if (!prompt || (turn.sourceId && !prompt.passages.some(({ id }) => id.startsWith(`${turn.sourceId}:`)))) return yield* Effect.fail("context-limit" as const);
+      const reply = yield* answerModel(prompt, turn.attempt, turn.modelId);
+      return library && Result.isFailure(library) ? { ...reply, libraryUnavailable: true as const } : reply;
     }).pipe(Effect.result));
     await repository.finishTurn(turn, Result.isFailure(result) ? result.failure : result.success);
     return repository.findTurn(turn.conversationId, turn.id);
@@ -71,6 +76,7 @@ export function createDiscussionService(
         turns: await repository.listTurns(conversationId),
         sources: await repository.listSources(conversationId),
         takeaways: await repository.listTakeaways(conversationId),
+        libraryEnabled: rag?.enabled ?? false,
       };
     },
     async addReading(input: { conversationId: string; id: string; title: string; text: string; filename?: string }) {
@@ -95,12 +101,12 @@ export function createDiscussionService(
       if (!passage) throw notFound();
       return { source, text: passage.text, passage: { start: passage.start, end: passage.end } };
     },
-    async ask(input: Pick<Turn, "conversationId" | "id" | "question" | "sourceId"> & { expectedModelId?: string }) {
+    async ask(input: Pick<Turn, "conversationId" | "id" | "question" | "sourceId"> & { expectedModelId?: string; useLibrary?: boolean }) {
       await requireConversation(input.conversationId);
       if (input.sourceId) await sourceFor(input.conversationId, input.sourceId);
       const previous = await repository.findTurn(input.conversationId, input.id);
       if (previous) {
-        if (previous.question === input.question && previous.sourceId === input.sourceId) return previous;
+        if (previous.question === input.question && previous.sourceId === input.sourceId && previous.useLibrary === (input.useLibrary ?? true)) return previous;
         throw new TRPCError({ code: "CONFLICT" });
       }
       const modelId = await selectedModel(input.conversationId);
@@ -110,7 +116,7 @@ export function createDiscussionService(
       const turn = await repository.startTurn({ ...input, modelId }, deadline());
       if (turn) return answer(turn);
       const existing = await repository.findTurn(input.conversationId, input.id);
-      if (existing?.question === input.question && existing.sourceId === input.sourceId) return existing;
+      if (existing?.question === input.question && existing.sourceId === input.sourceId && existing.useLibrary === (input.useLibrary ?? true)) return existing;
       throw new TRPCError({ code: "CONFLICT" });
     },
     async retry(conversationId: string, id: string, attempt: number) {

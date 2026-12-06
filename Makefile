@@ -10,7 +10,7 @@ compose = docker compose --env-file "$(DOCKER_ENV_FILE)" -p "$(COMPOSE_PROJECT)"
 
 .PHONY: help install browsers dev dev-docker dev-gateway owner-sqlite owner-docker \
         services-up services-down services-status services-logs build typecheck test \
-        test-e2e test-docker check seed-archive kb-reindex
+        test-e2e test-docker test-pgvector check seed-archive kb-reindex
 
 help: ## List available commands
 	@printf 'Systems Engineering Lab\n\n'
@@ -63,6 +63,9 @@ test-e2e: ## Run Playwright with disposable SQLite and canned AI
 
 test-docker: ## Run the disposable Docker smoke test with canned AI
 	npm run test:docker
+
+test-pgvector: ## Verify exact vector retrieval in a disposable PostgreSQL 18 container
+	node --experimental-strip-types tests/pgvector-smoke.ts
 
 check: build test test-e2e ## Run the build, unit tests, and SQLite browser suite
 

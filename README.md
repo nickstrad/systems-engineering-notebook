@@ -9,7 +9,7 @@ A personal workspace for studying distributed systems, developing designs, and l
 | [View inventory](docs/views.md) | Screens, panels and prototype walkthroughs |
 | [Vertical slices](docs/vertical-slices.md) | Connected prototype walkthroughs and device acceptance checks |
 | [Delivery sequence](docs/delivery.md) | Workflow from fake-data views to schemas, API and implementation |
-| [Shared-library RAG plan](docs/rag-plan.md) | Planned PDF and article ingestion, chunking, embeddings, and retrieval |
+| [Shared-library RAG plan](docs/rag-plan.md) | Source ingestion, embeddings, and follow-up work for larger libraries |
 | [Notebook archive](archive/README.md) | The previous reading room, learning guides, notes and projects |
 | [Archived design tutorials](archive/design/README.md) | Tutorial schema, sample content and authoring guide |
 
@@ -24,6 +24,7 @@ Use Node.js 22.13+ or 24+. Run `make` to list the local commands.
 | `make dev-docker` | Start PostgreSQL, SeaweedFS, and the app with canned answers. |
 | `make dev-gateway` | Start the Docker-backed workspace with the configured AI Gateway. |
 | `make check` | Build and run unit, property, and SQLite browser tests. |
+| `make test-pgvector` | Verify exact cosine retrieval in a disposable pgvector container. |
 | `make test-docker` | Verify the Docker-backed app with disposable services and canned answers. |
 | `make services-status` | Check the persistent local Docker services. |
 | `make seed-archive` | Import the archived notebook into the Docker workspace Library. |
@@ -52,6 +53,32 @@ Vite serves the workspace API on loopback during development and local preview. 
 Set server configuration in the environment or `.env.development.local`. `LAB_DB_PATH` overrides the SQLite path. Reading originals use a `readings` directory next to the database unless `LAB_BLOB_ROOT` is set. `LAB_MODEL_MODE` defaults to `fixture`. The gateway configuration accepts `AI_GATEWAY_API_KEY` or `AI_API` and defaults to `google/gemini-2.5-flash-lite` through `LAB_MODEL_ID`. `LAB_MODEL_TIMEOUT_MS`, `LAB_MODEL_MAX_OUTPUT_TOKENS`, and `LAB_MODEL_MAX_INPUT_CHARS` control model limits. Fixture mode answers locally with canned examples. Set `LAB_MODEL_MODE=gateway` to use the chosen Gateway model’s general knowledge and web search when useful. Choose from the top models in the chatbox or open **Advanced** for the searchable live catalog, base token prices, and capabilities. The selected model is saved per conversation and recorded on new turns. The search-enabled step receives the current question only. Recent replies and optional reading excerpts are added separately for the answer. Answers appear after generation completes.
 
 Run `npm test` for repository and API tests. Run `npx playwright install chromium` once, then `npm run test:e2e` for the browser walkthrough against temporary SQLite and reading storage with a test-only owner and fixture answers.
+
+## Searchable readings
+
+In **Library → Add a searchable reading**, upload a PDF or text/Markdown file, paste a transcript, or enter a public HTTPS article URL. Imports run one at a time. PDFs are capped at 2 MiB and 250 pages, with an additional limit of 180 extracted passages per source. Split a large book by chapter. The app keeps original bytes in the configured private object store or local filesystem and records PDF page numbers for citations. Chat searches indexed readings automatically. Open **Web search and context** in the chatbox to skip Library retrieval for a message. For public web research, you can also paste article titles or links directly into chat and ask Perplexity to look them up.
+
+To start with turbopuffer, add these to the ignored `.env.development.local` alongside your existing AI Gateway key, then restart the app.
+
+```dotenv
+LAB_RAG_BACKEND=turbopuffer
+TURBOPUFFER_API_KEY=<your-turbopuffer-key>
+LAB_TURBOPUFFER_REGION=<your-turbopuffer-region>
+LAB_TURBOPUFFER_NAMESPACE=<unique-name-for-this-workspace>
+```
+
+Use a dedicated namespace name per workspace. The app adds a suffix for the embedding model and dimensions. Gateway embeds extracted passage text and chat questions. turbopuffer receives opaque chunk IDs and vectors. PostgreSQL or SQLite retains passage text and cached embeddings. To use pgvector, select `LAB_RAG_BACKEND=pgvector` and connect to PostgreSQL with the pgvector extension available. The standard local Compose image does not include that extension. Use a separate pgvector database or Neon with `CREATE EXTENSION IF NOT EXISTS vector`. Keep your existing application database when changing only a retrieval backend so you can select **Index reading** on saved sources and reuse the original embeddings. Archived catalog records do not supply full-text content.
+
+### Standalone PDF OCR experiment
+
+The Library extracts selectable PDF text. For an image-only PDF, try the OCR script with Poppler (`brew install poppler` on macOS) and your AI Gateway key.
+
+```sh
+mkdir -p .data
+npm run --silent ocr:pdf -- "/path/to/book.pdf" --pages 1-3 --concurrency 3 > .data/book-transcript.md
+```
+
+The default is page 1 using Gemini 2.5 Flash Lite. Check a few pages before running a longer range or passing `--pages all`. Each request sends one rendered page image and the output is ordered by PDF page. The default concurrency is three and the supported range is one through eight. Progress and provider token counts go to stderr. Completed pages are checkpointed in ignored `.data/ocr/` and reused on an identical rerun. Review formatting, equations and unclear words before importing the transcription as a Markdown file or pasting it into Library. Add `--fixture` to exercise page rendering and concurrency offline with canned transcripts.
 
 ## PostgreSQL and SeaweedFS
 

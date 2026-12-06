@@ -12,7 +12,9 @@ import { openConversationRepository } from "../server/conversations.ts";
 import { createDiscussionService } from "../server/discussion-service.ts";
 import { createDiscussionRepository } from "../server/discussions.ts";
 import { boundedPrompt } from "../server/model.ts";
-import { localReadingBlobs, rankPassages, readingPassages } from "../server/readings.ts";
+import { createRagLibrary } from "../server/rag/library.ts";
+import { fixtureRag } from "../server/rag/index.ts";
+import { localByteBlobs, localReadingBlobs, rankPassages, readingPassages } from "../server/readings.ts";
 
 test("validation keeps the answer and only allows supplied citation IDs and bounded widget variants", () => {
   const supplied = ["passage:0", "passage:20"];
@@ -120,4 +122,34 @@ test("unversioned answers read as version one", () => {
   const legacy = { text: "Saved answer", citations: [], widgets: [] };
   assert.deepEqual(answerSchema.parse(legacy), { version: 1, ...legacy });
   assert.equal(answerSchema.safeParse({ version: 2, ...legacy }).success, false);
+});
+
+
+test("a Library outage is disclosed while chat still answers and skipping Library bypasses search", async (t) => {
+  const { connection, repository, close } = await openConversationRepository(":memory:");
+  t.after(close);
+  const conversationId = randomUUID();
+  await repository.create({ id: conversationId, title: "Library outage", createdAt: new Date().toISOString() });
+  const { embedder, index } = fixtureRag();
+  let searches = 0;
+  const rag = await createRagLibrary(connection.sql, localByteBlobs(undefined), embedder, {
+    ...index,
+    async search() {
+      searches++;
+      throw new Error("Fixture outage");
+    },
+  });
+  const source = await rag.add({ title: "Example", kind: "text", text: "Example indexed content." });
+  assert.equal(source.status, "ready");
+  const service = createDiscussionService(repository, await createDiscussionRepository(connection.sql), localReadingBlobs(undefined),
+    (prompt) => Effect.succeed({ version: 1 as const, text: prompt.question, citations: [], widgets: [] }),
+    { timeoutMs: 1000, maxInputChars: 1000 }, undefined, rag);
+  const question = { id: randomUUID(), conversationId, question: "Example question", sourceId: null };
+  const answered = await service.ask(question);
+  assert.equal(answered?.status, "answered");
+  assert.equal(answered.answer?.text, question.question);
+  assert.equal(answered.answer?.libraryUnavailable, true);
+  const skipped = await service.ask({ ...question, id: randomUUID(), useLibrary: false });
+  assert.equal(skipped?.answer?.libraryUnavailable, undefined);
+  assert.equal(searches, 1);
 });

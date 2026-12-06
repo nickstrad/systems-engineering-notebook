@@ -2,6 +2,8 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { conversationId, conversationTitle, type ConversationRepository } from "./conversations.ts";
 
+import type { RagLibrary } from "./rag/library.ts";
+import { sourceInput } from "./rag/input.ts";
 import type { ArchiveLibrary } from "./archive-library.ts";
 import type { DiscussionService } from "./discussion-service.ts";
 import { investigationCommand, itemInput } from "./investigation.ts";
@@ -9,7 +11,7 @@ import type { InvestigationStore } from "./investigation-store.ts";
 import { modelId } from "./model-catalog.ts";
 import { maxReadingBytes } from "./readings.ts";
 
-const trpc = initTRPC.context<{ conversations: ConversationRepository; ownerId: string | null; discussion?: DiscussionService; investigations?: InvestigationStore; archiveLibrary?: ArchiveLibrary }>().create();
+const trpc = initTRPC.context<{ conversations: ConversationRepository; ownerId: string | null; discussion?: DiscussionService; investigations?: InvestigationStore; archiveLibrary?: ArchiveLibrary; rag?: RagLibrary }>().create();
 const conversationInput = z.object({ conversationId });
 const readingId = z.uuid();
 const owner = trpc.procedure.use(({ ctx, next }) => {
@@ -25,9 +27,20 @@ const investigations = owner.use(({ ctx, next }) => {
   if (!ctx.investigations) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
   return next({ ctx: { investigations: ctx.investigations } });
 });
+const rag = owner.use(({ ctx, next }) => {
+  if (!ctx.rag) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+  return next({ ctx: { rag: ctx.rag } });
+});
+const digestId = z.string().regex(/^[a-f0-9]{64}$/);
 const revision = z.number().int().positive();
 
 export const appRouter = trpc.router({
+  rag: trpc.router({
+    list: rag.query(({ ctx }) => ctx.rag.list()),
+    add: rag.input(sourceInput).mutation(({ ctx, input }) => ctx.rag.add(input)),
+    reindex: rag.input(digestId).mutation(({ ctx, input }) => ctx.rag.reindex(input)),
+    passage: rag.input(digestId).query(({ ctx, input }) => ctx.rag.passage(input)),
+  }),
   library: trpc.router({
     archive: owner.query(({ ctx }) => {
       if (!ctx.archiveLibrary) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
@@ -62,6 +75,7 @@ export const appRouter = trpc.router({
       id: z.uuid(),
       question: z.string().trim().min(1).max(2_000),
       sourceId: readingId.nullable(),
+      useLibrary: z.boolean().optional(),
       expectedModelId: modelId,
     })).mutation(({ ctx, input }) => ctx.discussion.ask(input)),
     retry: discussion.input(conversationInput.extend({

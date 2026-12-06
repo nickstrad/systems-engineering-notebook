@@ -11,6 +11,7 @@ export default defineConfig({
     command: "npm run dev -- --mode test --port 4713 --strictPort",
     url,
     env: {
+      LAB_TEST_RAG: "fixture",
       LAB_TEST_DATABASE: "sqlite",
       LAB_TEST_BLOBS: "filesystem",
       LAB_TEST_AUTH_SECRET: randomBytes(32).toString("hex"),

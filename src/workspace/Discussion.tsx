@@ -144,8 +144,24 @@ function ReadingInspector({ conversationId, sourceId, passageId, path }: {
   </Panel>;
 }
 
+function LibraryPassage({ id, path }: { id: string; path: string }) {
+  const trpc = useTRPC();
+  const passage = useQuery(trpc.rag.passage.queryOptions(id, { retry: false }));
+  return <Panel title={passage.data?.source.title ?? "Library passage"}>
+    <a href={`#${path}`}>Close reading</a>
+    {passage.isPending && <p role="status">Loading Library passage…</p>}
+    {passage.isError && <p role="alert">Couldn’t open the Library passage.</p>}
+    {passage.data && <>
+      {passage.data.page && <p>Page {passage.data.page}</p>}
+      {passage.data.heading && <p>{passage.data.heading}</p>}
+      <blockquote className="reading-text">{passage.data.text}</blockquote>
+      {passage.data.source.url && <a href={passage.data.source.url}>Open original article</a>}
+    </>}
+  </Panel>;
+}
+
 function useQuestionForm(conversationId: string, ask: ReturnType<typeof useDiscussion>["ask"], expectedModelId: string | undefined) {
-  const lastAttempt = useRef<{ id: string; question: string; sourceId: string | null } | null>(null);
+  const lastAttempt = useRef<{ id: string; question: string; sourceId: string | null; useLibrary: boolean } | null>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (ask.isPending || !expectedModelId) return;
@@ -153,9 +169,10 @@ function useQuestionForm(conversationId: string, ask: ReturnType<typeof useDiscu
     const data = new FormData(form);
     const question = String(data.get("question") ?? "").trim();
     const sourceId = String(data.get("source") ?? "") || null;
+    const useLibrary = !data.has("skipLibrary");
     if (!question) return;
-    if (lastAttempt.current?.question !== question || lastAttempt.current?.sourceId !== sourceId) {
-      lastAttempt.current = { id: crypto.randomUUID(), question, sourceId };
+    if (lastAttempt.current?.question !== question || lastAttempt.current?.sourceId !== sourceId || lastAttempt.current?.useLibrary !== useLibrary) {
+      lastAttempt.current = { id: crypto.randomUUID(), question, sourceId, useLibrary };
     }
     try {
       await ask.mutateAsync({ ...lastAttempt.current, conversationId, expectedModelId });
@@ -203,17 +220,22 @@ function Messages({ conversationId, data, path, ask, retry, models, selectModel 
           editor.value = turn.question;
           const source = editor.form?.elements.namedItem("source");
           if (source instanceof HTMLSelectElement) source.value = turn.sourceId ?? "";
+          const skipLibrary = editor.form?.elements.namedItem("skipLibrary");
+          if (skipLibrary instanceof HTMLInputElement) skipLibrary.checked = !turn.useLibrary;
           editor.focus();
         }}>Use question again</button>
       </div>}
       {turn.answer && <div className="chat-bubble chat-assistant" role="group" aria-label="Assistant reply">
         {turn.modelId && <p className="chat-model-id">{catalog?.models.find((entry) => entry.id === turn.modelId)?.name ?? turn.modelId}</p>}
         <p className="reading-text">{turn.answer.text}</p>
-        {turn.sourceId && turn.answer.citations.length > 0 && <ul className="citation-list" aria-label="Citations">
-          {turn.answer.citations.map((citation, index) => <li key={citation}>
-            <a href={readingLink(path, turn.sourceId!, citation)}>Passage {index + 1}</a>
+        {turn.answer.citations.length > 0 && <ul className="citation-list" aria-label="Citations">
+          {turn.answer.citations.map((citation, index) => citation.startsWith("library:") ? <li key={citation}>
+            <a href={`#${path}?passage=${encodeURIComponent(citation)}`}>Library passage {index + 1}</a>
+          </li> : turn.sourceId && <li key={citation}>
+            <a href={readingLink(path, turn.sourceId, citation)}>Passage {index + 1}</a>
           </li>)}
         </ul>}
+        {turn.answer.libraryUnavailable && <p role="status">Library search was unavailable for this reply.</p>}
         {turn.answer.webSearchUnavailable && <p role="status">No web sources could be included in this answer.</p>}
         {turn.answer.webSources && turn.answer.webSources.length > 0 && <>
           <h4>Web search results</h4>
@@ -250,9 +272,12 @@ function Messages({ conversationId, data, path, ask, retry, models, selectModel 
         </select>
         <button className="primary" aria-label="Ask question" disabled={!ready || busy}>{ask.isPending ? "Sending…" : "Send"}</button>
       </div>
-      {catalog?.mode === "gateway" && <details className="chat-context">
+      {(catalog?.mode === "gateway" || data.libraryEnabled) && <details className="chat-context">
         <summary>Web search and context</summary>
-        <p>The model uses its general knowledge and can search the web using your current question. Recent messages and excerpts from an optional reading are added separately for the answer.</p>
+        {catalog?.mode === "gateway" && <p>The model can search the web using your current question. Reading excerpts are used separately for the answer.</p>}
+        {data.libraryEnabled && <label className="library-toggle">
+          <input type="checkbox" name="skipLibrary" disabled={ask.isPending} /> Skip Library for this message
+        </label>}
       </details>}
       {models.isError && <p role="alert">Couldn’t load models. <button type="button" onClick={() => void models.refetch()}>Try again</button></p>}
       {ask.isError && <p role="alert">{ask.error.message || "Couldn’t submit the question. Try again."}</p>}
@@ -301,11 +326,13 @@ export function Discussion({ conversationId, path, reading, passage }: {
   </div>;
   return <div className="discussion-layout">
     <div>
+      {passage?.startsWith("library:") && <LibraryPassage id={passage.slice("library:".length)} path={path} />}
       {reading && <ReadingInspector conversationId={conversationId} sourceId={reading} passageId={passage} path={path} />}
       <Messages conversationId={conversationId} data={thread.data} path={path} ask={ask} retry={retry} models={models} selectModel={selectModel} />
     </div>
     <aside aria-label="Readings and takeaways">
       <Readings conversationId={conversationId} sources={thread.data.sources} path={path} addReading={addReading} />
+      <p><a href="#/local/library">Add a searchable source to the Library</a></p>
       <Takeaways conversationId={conversationId} takeaways={thread.data.takeaways} save={saveTakeaway} />
     </aside>
   </div>;

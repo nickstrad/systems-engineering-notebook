@@ -59,6 +59,7 @@ export const answerSchema = z.object({
   widgets: z.array(widget).max(3),
   webSources: z.array(webSource).max(8).optional(),
   webSearchUnavailable: z.literal(true).optional(),
+  libraryUnavailable: z.literal(true).optional(),
 });
 
 export type Answer = z.infer<typeof answerSchema>;

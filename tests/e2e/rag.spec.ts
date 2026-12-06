@@ -1,0 +1,32 @@
+import { expect, test } from "@playwright/test";
+import { signInOwner } from "./support/owner";
+
+test("an imported transcript is cited across conversations and can be skipped", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/local/library");
+  const privateLibrary = await page.request.get("/api/trpc/rag.list");
+  expect(privateLibrary.status()).toBe(401);
+  await signInOwner(page);
+  await page.getByText("Add a searchable reading", { exact: true }).click();
+  await page.getByLabel("Import from").selectOption("text");
+  await page.getByLabel("Source title").fill("Zircon journal");
+  const excerpt = "Zircon journal uses unique sequenced record identifiers during replay.";
+  await page.getByLabel("Reading text").fill(excerpt);
+  await page.getByRole("button", { name: "Save and index" }).click();
+  await expect(page.getByText("1 passages · Searchable")).toBeVisible();
+  expect(await page.locator("body").evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.goto("/#/local/workspace");
+  await page.getByLabel("Title").fill("Check the library");
+  await page.getByRole("button", { name: "Create conversation" }).click();
+  await page.getByLabel("Question", { exact: true }).fill(excerpt);
+  await page.getByRole("button", { name: "Ask question" }).click();
+  await page.getByRole("link", { name: "Library passage 1" }).click();
+  await expect(page.locator("blockquote")).toHaveText(excerpt);
+  await page.getByRole("link", { name: "Close reading" }).click();
+  await page.getByText("Web search and context", { exact: true }).click();
+  await page.getByLabel("Skip Library for this message").check();
+  await page.getByLabel("Question", { exact: true }).fill(excerpt);
+  await page.getByRole("button", { name: "Ask question" }).click();
+  await expect(page.getByText(/Illustrative source-free response/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Library passage 1" })).toHaveCount(1);
+});

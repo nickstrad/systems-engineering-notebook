@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import type { ReadingBlobs } from "./readings.ts";
+import { textReadingBlobs, type ByteBlobs } from "./readings.ts";
 
 export function s3ReadingBlobs({ endpoint, bucket, accessKeyId, secretAccessKey }: {
   endpoint: string; bucket: string; accessKeyId: string; secretAccessKey: string;
@@ -16,20 +16,19 @@ export function s3ReadingBlobs({ endpoint, bucket, accessKeyId, secretAccessKey 
     if (!object.Body) throw new Error("Reading blob is missing");
     return Buffer.from(await object.Body.transformToByteArray());
   }
-  const blobs: ReadingBlobs = {
-    async put(id, text) {
-      const bytes = Buffer.from(text, "utf8");
+  const bytes: ByteBlobs = {
+    async put(id, payload, contentType) {
       try {
         await client.send(new PutObjectCommand({
-          Bucket: bucket, Key: key(id), Body: bytes, ContentType: "text/plain; charset=utf-8", IfNoneMatch: "*",
+          Bucket: bucket, Key: key(id), Body: payload, ContentType: contentType, IfNoneMatch: "*",
         }));
         return true;
       } catch (error) {
         if (!(error instanceof Error) || error.name !== "PreconditionFailed") throw error;
-        return (await readBytes(id)).equals(bytes);
+        return (await readBytes(id)).equals(payload);
       }
     },
-    read: async (id) => (await readBytes(id)).toString("utf8"),
+    read: readBytes,
   };
-  return { blobs, close: () => client.destroy() };
+  return { blobs: textReadingBlobs(bytes), bytes, close: () => client.destroy() };
 }

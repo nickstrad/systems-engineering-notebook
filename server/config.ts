@@ -3,6 +3,12 @@ import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
 
 const configSchema = z.object({
+  LAB_RAG_BACKEND: z.enum(["off", "pgvector", "turbopuffer", "fixture"]).default("off"),
+  LAB_EMBEDDING_MODEL: z.string().trim().min(1).default("openai/text-embedding-3-small"),
+  LAB_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(1).max(2048).default(1536),
+  TURBOPUFFER_API_KEY: z.string().trim().optional(),
+  LAB_TURBOPUFFER_REGION: z.string().regex(/^[a-z0-9-]+$/).default("gcp-us-central1"),
+  LAB_TURBOPUFFER_NAMESPACE: z.string().regex(/^[A-Za-z0-9_.-]{1,80}$/).optional(),
   LAB_DATABASE: z.enum(["sqlite", "postgres"]).default("sqlite"),
   LAB_POSTGRES_URL: z.string().min(1).optional(),
   LAB_BLOBS: z.enum(["filesystem", "s3"]).default("filesystem"),
@@ -23,6 +29,7 @@ const configSchema = z.object({
 
 export function parseServerConfig(env: NodeJS.ProcessEnv, mode: string, root: string) {
   const testEnvironment = {
+    LAB_RAG_BACKEND: env.LAB_TEST_RAG === "fixture" ? "fixture" : "off",
     LAB_DB_PATH: env.LAB_TEST_DB_PATH ?? ":memory:",
     LAB_BLOB_ROOT: env.LAB_TEST_BLOB_ROOT,
     LAB_DATABASE: env.LAB_TEST_DATABASE,
@@ -56,9 +63,28 @@ export function parseServerConfig(env: NodeJS.ProcessEnv, mode: string, root: st
   if (values.LAB_BLOBS === "s3" && (!endpoint || !bucket || !accessKeyId || !secretAccessKey)) {
     throw new Error("S3 mode requires LAB_S3_ENDPOINT, LAB_S3_BUCKET, LAB_S3_ACCESS_KEY_ID and LAB_S3_SECRET_ACCESS_KEY.");
   }
+  const backend = values.LAB_RAG_BACKEND;
+  const embeddingApiKey = values.AI_GATEWAY_API_KEY || values.AI_API;
+  if ((backend === "pgvector" || backend === "turbopuffer") && !embeddingApiKey) {
+    throw new Error("Library embeddings require AI_GATEWAY_API_KEY or AI_API.");
+  }
+  if (backend === "pgvector" && values.LAB_DATABASE !== "postgres") {
+    throw new Error("pgvector requires LAB_DATABASE=postgres.");
+  }
+  if (backend === "turbopuffer" && (!values.TURBOPUFFER_API_KEY || !values.LAB_TURBOPUFFER_NAMESPACE)) {
+    throw new Error("turbopuffer requires TURBOPUFFER_API_KEY and LAB_TURBOPUFFER_NAMESPACE.");
+  }
+  if (backend === "fixture" && mode !== "test") throw new Error("Fixture RAG is available in test mode only.");
   const databasePath = values.LAB_DB_PATH === ":memory:" ? ":memory:" : resolve(root, values.LAB_DB_PATH);
   return {
     databasePath,
+    rag: {
+      backend, embeddingApiKey, embeddingModel: values.LAB_EMBEDDING_MODEL, dimensions: values.LAB_EMBEDDING_DIMENSIONS,
+      turbopuffer: {
+        region: values.LAB_TURBOPUFFER_REGION, namespace: values.LAB_TURBOPUFFER_NAMESPACE,
+        apiKey: values.TURBOPUFFER_API_KEY,
+      },
+    },
     postgresUrl: values.LAB_DATABASE === "postgres" ? postgresUrl : undefined,
     s3: values.LAB_BLOBS === "s3" && endpoint && bucket && accessKeyId && secretAccessKey
       ? { endpoint, bucket, accessKeyId, secretAccessKey } : undefined,

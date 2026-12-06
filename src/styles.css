@@ -222,3 +222,17 @@ dt { font-weight: 700; } dd + dt { margin-top: .55rem; }
 .chat-quick-models > button { display: grid; gap: .15rem; justify-content: start; text-align: start; }
 .chat-quick-models > button[aria-pressed="true"] { background: #e4ebdf; border-color: var(--color-accent); }
 .chat-model-advanced > * + * { margin-block-start: .55rem; }
+
+.library-toggle {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 2.75rem;
+}
+
+.library-toggle input {
+  width: 1.1rem;
+  height: 1.1rem;
+  min-height: 0;
+  padding: 0;
+}

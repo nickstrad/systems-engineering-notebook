@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ArchiveSnapshot } from "../../server/archive-library";
 import { Heading, Panel } from "../prototype/ui";
+import { SearchableReadings } from "./SearchableReadings";
 import { useTRPC } from "./api";
 
 export const localLibraryPath = "/local/library";
@@ -51,6 +52,7 @@ function ArchiveView({ snapshot }: { snapshot: ArchiveSnapshot }) {
   const selectedDocument = snapshot.documents.find(({ path }) => path === document);
   return <>
     <Heading title="Library">{entries.length} imported reading records and {snapshot.documents.length} notebook documents.</Heading>
+    <SearchableReadings />
     {active.length > 0 && <Panel title="Reading now">
       {active.map((entry) => <ReadingRecord key={entry.id} entry={entry} />)}
     </Panel>}
@@ -90,6 +92,6 @@ export function LocalLibrary() {
   const archive = useQuery(trpc.library.archive.queryOptions());
   if (archive.isPending) return <Heading title="Loading Library…" />;
   if (archive.isError) return <><Heading title="Couldn’t load the Library" /><button onClick={() => void archive.refetch()}>Try again</button></>;
-  if (!archive.data) return <Heading title="Library">No archived notebook has been imported into this database.</Heading>;
+  if (!archive.data) return <><Heading title="Library" /><SearchableReadings /></>;
   return <ArchiveView snapshot={archive.data} />;
 }

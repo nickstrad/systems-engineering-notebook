@@ -26,6 +26,7 @@ Source of truth for decisions, slice acceptance, and review status. The [deliver
 | 2026-12-05 | Imported the notebook archive to persistent local PostgreSQL and verified exact replay. The authenticated Library displays 141 reading records, 28 ordered queue entries and 21 archive documents. |
 | 2026-12-05 | Astra reviewed the conversation model picker, regular chatbox and search integration. Search receives the current question only, stale model choice is rejected, and citation IDs are checked against the final trimmed context. Verified live catalog metadata without generation. |
 | 2026-12-05 | Pushed the completed local platform through b3bcc53. Astra drafted the separate shared-library RAG plan with pgvector first and a defined turbopuffer comparison. Implementation has not started. |
+| 2026-12-05 | Implemented single-source Library ingestion and default chat retrieval with turbopuffer or pgvector. Astra reviewed the slice, bounded PDF extraction incrementally and improved Library status announcements. Added visible chat fallback when Library retrieval fails. Verified pgvector with a disposable PostgreSQL instance and turbopuffer with a fake transport. Built separate concurrent OCR experiment and matched six known lines across two synthetic image-only pages through AI Gateway. |
 
 ## 1. Goal
 

@@ -10,14 +10,26 @@ export interface ReadingBlobs {
   read(id: string): Promise<string>;
 }
 
-export function localReadingBlobs(root: string | undefined): ReadingBlobs {
+export interface ByteBlobs {
+  put(id: string, bytes: Buffer, contentType: string): Promise<boolean>;
+  read(id: string): Promise<Buffer>;
+}
+
+export function textReadingBlobs(blobs: ByteBlobs): ReadingBlobs {
+  return {
+    put: (id, text) => blobs.put(id, Buffer.from(text, "utf8"), "text/plain; charset=utf-8"),
+    read: async (id) => (await blobs.read(id)).toString("utf8"),
+  };
+}
+
+export function localByteBlobs(root: string | undefined): ByteBlobs {
   if (!root) {
-    const memory = new Map<string, string>();
+    const memory = new Map<string, Buffer>();
     return {
-      async put(id, text) {
+      async put(id, bytes) {
         const existing = memory.get(id);
-        if (existing !== undefined) return existing === text;
-        memory.set(id, text);
+        if (existing !== undefined) return existing.equals(bytes);
+        memory.set(id, Buffer.from(bytes));
         return true;
       },
       async read(id) {
@@ -29,25 +41,29 @@ export function localReadingBlobs(root: string | undefined): ReadingBlobs {
   }
   const path = (id: string) => join(root, `${id}.lab-reading`);
   return {
-    async put(id, text) {
+    async put(id, bytes) {
       await mkdir(root, { recursive: true, mode: 0o700 });
       const temporary = path(randomUUID());
       try {
-        await writeFile(temporary, text, { flag: "wx", mode: 0o600 });
+        await writeFile(temporary, bytes, { flag: "wx", mode: 0o600 });
         try {
           // A hard link publishes the complete file without replacing an existing blob.
           await link(temporary, path(id));
           return true;
         } catch (error) {
           if (!(error instanceof Error) || !("code" in error) || error.code !== "EEXIST") throw error;
-          return (await readFile(path(id))).equals(Buffer.from(text, "utf8"));
+          return (await readFile(path(id))).equals(bytes);
         }
       } finally {
         await rm(temporary, { force: true });
       }
     },
-    read: (id) => readFile(path(id), "utf8"),
+    read: (id) => readFile(path(id)),
   };
+}
+
+export function localReadingBlobs(root: string | undefined): ReadingBlobs {
+  return textReadingBlobs(localByteBlobs(root));
 }
 
 export type Passage = { id: string; start: number; end: number; text: string };

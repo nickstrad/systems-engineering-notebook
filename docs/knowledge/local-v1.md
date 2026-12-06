@@ -45,3 +45,9 @@ Run `make dev-gateway` for the persistent Docker workspace with gateway answers 
 The public Gateway catalog supplies canonical IDs and current base token rates. The chatbox offers a short list of suggested models and an advanced search across eligible text and tool-capable models. Selection is persisted per conversation and checked at send time. A retry keeps the original turn’s model.
 
 Gateway chat uses model knowledge and can use Perplexity search via AI SDK. The search-enabled generation receives only the current question. Attached passages and recent conversation history are passed separately to an answer step without search tools. Fixture mode uses a local catalog and canned answers for offline tests.
+
+## Searchable readings
+
+The owner Library accepts pasted text, text/Markdown files, PDFs with selectable text, and public HTTPS articles. Import stores original bytes through the private blob adapter, keeps page or heading provenance on versioned passages, and writes validated Gateway embeddings to SQL. A backend-specific readiness marker gates retrieval until writes complete. A retry or change of retrieval backend can reuse the SQL vectors. The app can start with turbopuffer, use pgvector against an extension-enabled database, or save sources while retrieval is off. Chat retrieval defaults on when configured. The web search step still sees only the current question. [Setup](../../README.md#searchable-readings) · [Plan](../rag-plan.md)
+
+The OCR experiment sends one page image per request with bounded concurrency. It stores successful page checkpoints in ignored local data and emits Markdown in page order. A live test on two synthetic image-only pages matched all six known lines. Complex scans have yet to be evaluated. [OCR experiment](../../README.md#standalone-pdf-ocr-experiment)

@@ -11,8 +11,12 @@ import { createArchiveLibrary } from "./archive-library.ts";
 import { createModelCatalog } from "./model-catalog.ts";
 import { createAnswerModel } from "./model.ts";
 import { createWorkspaceAuth, ensureTestOwner, readAuthSecret, readOwnerCredentials } from "./owner-auth.ts";
-import { localReadingBlobs, maxReadingBytes } from "./readings.ts";
+import { localByteBlobs, textReadingBlobs } from "./readings.ts";
 import { s3ReadingBlobs } from "./s3-readings.ts";
+import { digest } from "./rag/chunk.ts";
+import { fixtureRag, gatewayEmbedder, pgvectorIndex, turbopufferIndex } from "./rag/index.ts";
+import { maxSourceRequest } from "./rag/input.ts";
+import { createRagLibrary } from "./rag/library.ts";
 import { appRouter } from "./router.ts";
 
 const apiBasePath = "/api/trpc/";
@@ -35,16 +39,26 @@ export function workspaceServer(): Plugin {
       const repository = await createConversationRepository(connection.sql);
       const ownerAuth = await createWorkspaceAuth(connection, secret, test);
       if (test) await ensureTestOwner(connection, readOwnerCredentials(vars, config.mode));
+      const blobs = s3?.bytes ?? localByteBlobs(env.blobRoot);
+      const { backend, embeddingApiKey, embeddingModel, dimensions, turbopuffer } = env.rag;
+      const fixture = backend === "fixture" ? fixtureRag() : undefined;
+      const embedder = fixture?.embedder ?? (backend !== "off" && embeddingApiKey
+        ? gatewayEmbedder(embeddingApiKey, embeddingModel, dimensions) : undefined);
+      const index = fixture?.index ?? (backend === "pgvector" && embedder ? pgvectorIndex(connection.sql, embedder.space)
+        : backend === "turbopuffer" && embedder && turbopuffer.apiKey && turbopuffer.namespace
+          ? turbopufferIndex(turbopuffer.region, `${turbopuffer.namespace}-${digest(embedder.space).slice(0, 12)}`, turbopuffer.apiKey)
+          : undefined);
+      const rag = await createRagLibrary(connection.sql, blobs, embedder, index);
       const discussion = createDiscussionService(repository, await createDiscussionRepository(connection.sql),
-        s3?.blobs ?? localReadingBlobs(env.blobRoot), createAnswerModel(env.model), env.model, createModelCatalog(env.model));
+        textReadingBlobs(blobs), createAnswerModel(env.model), env.model, createModelCatalog(env.model), rag);
       const investigations = await createInvestigationStore(connection.sql, repository);
       const archiveLibrary = await createArchiveLibrary(connection.sql);
-      return { ownerAuth, repository, discussion, investigations, archiveLibrary };
+      return { ownerAuth, repository, discussion, investigations, archiveLibrary, rag };
     })().catch(async (error) => {
       await close();
       throw error;
     });
-    const { ownerAuth, repository, discussion, investigations, archiveLibrary } = services;
+    const { ownerAuth, repository, discussion, investigations, archiveLibrary, rag } = services;
     httpServer?.once("close", () => void close().catch(() => {
       process.stderr.write("Workspace persistence did not close cleanly.\n");
     }));
@@ -54,9 +68,9 @@ export function workspaceServer(): Plugin {
       router: appRouter,
       createContext: async ({ req }) => ({
         ownerId: await ownerAuth.ownerFrom(fromNodeHeaders(req.headers)),
-        conversations: repository, discussion, investigations, archiveLibrary,
+        conversations: repository, discussion, investigations, archiveLibrary, rag,
       }),
-      maxBodySize: maxReadingBytes * 7,
+      maxBodySize: maxSourceRequest,
     });
     middlewares.use((request, response, next) => {
       const pathname = request.url?.split("?", 1)[0];

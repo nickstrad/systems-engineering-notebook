@@ -7,6 +7,7 @@ const turnSchema = z.object({
   conversationId: z.uuid(),
   sourceId: z.uuid().nullable(),
   modelId: z.string().nullable(),
+  useLibrary: z.union([z.literal(0), z.literal(1)]).transform(Boolean),
   question: z.string(),
   status: z.enum(["pending", "answered", "failed"]),
   attempt: z.number(),
@@ -19,7 +20,7 @@ const takeawaySchema = z.object({ id: z.uuid(), text: z.string() });
 export type Turn = z.infer<typeof turnSchema>;
 export type Source = z.infer<typeof sourceSchema>;
 type ItsFailure = NonNullable<Turn["failure"]>;
-type TurnInput = Pick<Turn, "id" | "conversationId" | "sourceId" | "question"> & { modelId?: string | null };
+type TurnInput = Pick<Turn, "id" | "conversationId" | "sourceId" | "question"> & { modelId?: string | null; useLibrary?: boolean };
 
 export async function createDiscussionRepository(db: SqlDatabase) {
   const { strict, insertionOrder } = tableSyntax(db);
@@ -39,6 +40,7 @@ export async function createDiscussionRepository(db: SqlDatabase) {
       source_id TEXT,
       question TEXT NOT NULL,
       model_id TEXT,
+      use_library INTEGER NOT NULL DEFAULT 1,
       status TEXT NOT NULL CHECK (status IN ('pending', 'answered', 'failed')),
       attempt INTEGER NOT NULL,
       deadline ${db.dialect === "sqlite" ? "INTEGER" : "BIGINT"} NOT NULL,
@@ -61,20 +63,25 @@ export async function createDiscussionRepository(db: SqlDatabase) {
   `);
   if (db.dialect === "postgres") {
     await db.exec("ALTER TABLE question_turns ADD COLUMN IF NOT EXISTS model_id TEXT");
+    await db.exec("ALTER TABLE question_turns ADD COLUMN IF NOT EXISTS use_library INTEGER NOT NULL DEFAULT 1");
   } else if (!(await db.statement("PRAGMA table_info(question_turns)").all()).some((column) => column.name === "model_id")) {
     await db.exec("ALTER TABLE question_turns ADD COLUMN model_id TEXT");
+  }
+  if (db.dialect === "sqlite" &&
+      !(await db.statement("PRAGMA table_info(question_turns)").all()).some((column) => column.name === "use_library")) {
+    await db.exec("ALTER TABLE question_turns ADD COLUMN use_library INTEGER NOT NULL DEFAULT 1");
   }
   const readModel = db.statement('SELECT model_id AS "modelId" FROM conversation_models WHERE conversation_id = ?');
   const writeModel = db.statement(`
     INSERT INTO conversation_models (conversation_id, model_id) VALUES (?, ?)
     ON CONFLICT (conversation_id) DO UPDATE SET model_id = excluded.model_id
   `);
-  const turnColumns = 'id, conversation_id AS "conversationId", source_id AS "sourceId", model_id AS "modelId", question, status, attempt, answer, failure';
+  const turnColumns = 'id, conversation_id AS "conversationId", source_id AS "sourceId", model_id AS "modelId", use_library AS "useLibrary", question, status, attempt, answer, failure';
   const listTurns = db.statement(`SELECT ${turnColumns} FROM question_turns WHERE conversation_id = ? ORDER BY ${db.orderColumn}`);
   const findTurn = db.statement(`SELECT ${turnColumns} FROM question_turns WHERE conversation_id = ? AND id = ?`);
   const insertTurn = db.statement(`
-    INSERT INTO question_turns(id, conversation_id, source_id, question, model_id, status, attempt, deadline)
-    VALUES (?, ?, ?, ?, ?, 'pending', 1, ?) ON CONFLICT(id) DO NOTHING RETURNING ${turnColumns}
+    INSERT INTO question_turns(id, conversation_id, source_id, question, model_id, use_library, status, attempt, deadline)
+    VALUES (?, ?, ?, ?, ?, ?, 'pending', 1, ?) ON CONFLICT(id) DO NOTHING RETURNING ${turnColumns}
   `);
   const expireTurns = db.statement(`
     UPDATE question_turns SET status = 'failed', failure = 'timeout'
@@ -120,7 +127,7 @@ export async function createDiscussionRepository(db: SqlDatabase) {
     },
     findTurn: async (conversationId: string, id: string) => optionalTurn(await findTurn.get(conversationId, id)),
     async startTurn(input: TurnInput, deadline: number) {
-      return optionalTurn(await insertTurn.get(input.id, input.conversationId, input.sourceId, input.question, input.modelId ?? null, deadline));
+      return optionalTurn(await insertTurn.get(input.id, input.conversationId, input.sourceId, input.question, input.modelId ?? null, input.useLibrary === false ? 0 : 1, deadline));
     },
     async retryTurn(conversationId: string, id: string, attempt: number, deadline: number, modelId: string | null = null) {
       await expireTurns.run(conversationId, Date.now());
