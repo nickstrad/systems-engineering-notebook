@@ -17,12 +17,17 @@ Wrangler's dry run builds the image with Docker BuildKit and writes bundled outp
 
 ## Deploy
 
-Cloudflare Containers require a Workers Paid account and Docker BuildKit. The Worker uses a `workers.dev` URL and requires a dedicated bearer secret on all render requests. Generate a distinct secret with `openssl rand -hex 32`. Set it on Cloudflare as `OCR_RENDER_SECRET`.
+Cloudflare Containers require a Workers Paid account and Docker BuildKit. Wrangler is Cloudflare's CLI. Run these targets from the repository root. The login target opens a browser for Cloudflare authorization. The Worker uses a `workers.dev` URL and requires a dedicated bearer secret on all render requests.
 
 ```sh
-DOCKER_BUILDKIT=1 npm run deploy
-npx wrangler secret put OCR_RENDER_SECRET
+make ocr-install
+make ocr-login
+make ocr-whoami
+make ocr-deploy
+make ocr-secret
 ```
+
+Generate a distinct secret with `openssl rand -hex 32` and enter it at the `make ocr-secret` prompt. Keep the same value for the Vercel setting below.
 
 The render endpoint remains closed until the secret is configured. Give the service time to provision and smoke-test with a synthetic PDF. Then set these **server-side** values in Vercel and redeploy the app.
 

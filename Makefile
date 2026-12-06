@@ -10,7 +10,8 @@ compose = docker compose --env-file "$(DOCKER_ENV_FILE)" -p "$(COMPOSE_PROJECT)"
 
 .PHONY: help install browsers auth-secret dev dev-docker dev-gateway owner-sqlite owner-docker \
         services-up services-down services-status services-logs build typecheck test \
-        test-e2e test-docker test-pgvector check seed-archive kb-reindex
+        test-e2e test-docker test-pgvector check seed-archive kb-reindex \
+        ocr-install ocr-login ocr-whoami ocr-deploy ocr-secret
 
 help: ## List available commands
 	@printf 'Systems Engineering Lab\n\n'
@@ -24,6 +25,21 @@ browsers: ## Install Chromium for Playwright
 
 auth-secret: ## Print a new secret for LAB_AUTH_SECRET
 	@openssl rand -hex 32
+
+ocr-install: ## Install the Cloudflare renderer tooling, including Wrangler
+	npm --prefix workers/ocr ci
+
+ocr-login: ## Sign in to Cloudflare for the OCR renderer
+	cd workers/ocr && ./node_modules/.bin/wrangler login
+
+ocr-whoami: ## Check which Cloudflare account Wrangler is using
+	cd workers/ocr && ./node_modules/.bin/wrangler whoami
+
+ocr-deploy: ## Build and deploy the Cloudflare OCR renderer
+	DOCKER_BUILDKIT=1 npm --prefix workers/ocr run deploy
+
+ocr-secret: ## Prompt for the OCR renderer's shared secret
+	cd workers/ocr && ./node_modules/.bin/wrangler secret put OCR_RENDER_SECRET
 
 dev: ## Start the SQLite/filesystem workspace on SQLITE_PORT (default 5173)
 	LAB_DATABASE=sqlite LAB_BLOBS=filesystem LAB_MODEL_MODE="$(MODEL_MODE)" npm run dev -- --port "$(SQLITE_PORT)"
