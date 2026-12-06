@@ -36,7 +36,7 @@ function useWorkspace() {
 
 function WorkspaceView({ conversations, creation, createConversation }: ReturnType<typeof useWorkspace>) {
   return <>
-    <Heading title="Local workspace">Start a conversation or resume one saved on this computer.</Heading>
+    <Heading title="Conversations" />
     <div className="workspace-columns">
       <Panel title="New conversation">
         <form className="form" onSubmit={createConversation}>
@@ -90,7 +90,7 @@ function ConversationView({ conversation, reading, passage, item }: Conversation
   return <>
     <div className="actions"><a href={`#${localWorkspacePath}`}>All conversations</a></div>
     {conversation.isPending && <Heading title="Loading conversation…" />}
-    {missing && <Heading title="Conversation unavailable">This conversation could not be found in the local workspace.</Heading>}
+    {missing && <Heading title="Conversation unavailable">This conversation could not be found.</Heading>}
     {conversation.isError && !missing && <>
       <Heading title="Couldn’t load the conversation" />
       <button onClick={() => void conversation.refetch()}>Try again</button>

@@ -1,3 +1,5 @@
+"use client";
+
 import { createAuthClient } from "better-auth/react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Heading } from "../prototype/ui";
@@ -8,20 +10,13 @@ const auth = createAuthClient({
   fetchOptions: { cache: "no-store" },
 });
 
-function useOwnerAccess() {
-  const session = auth.useSession();
-  const [needsSignIn, setNeedsSignIn] = useState(false);
+function signInUrl() {
+  return "/sign-in" + window.location.hash;
+}
+
+function useOwnerSignIn() {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
-  const { refetch } = session;
-  useEffect(() => {
-    const onSessionLost = () => {
-      setNeedsSignIn(true);
-      void refetch();
-    };
-    window.addEventListener(sessionLostEvent, onSessionLost);
-    return () => window.removeEventListener(sessionLostEvent, onSessionLost);
-  }, [refetch]);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,14 +34,52 @@ function useOwnerAccess() {
           : "Couldn’t sign in. Try again.");
         return;
       }
-      await refetch();
-      setNeedsSignIn(false);
+      window.location.replace("/" + window.location.hash);
     } catch {
       setError("Couldn’t sign in. Try again.");
     } finally {
       setWorking(false);
     }
   }
+
+  return { working, error, signIn };
+}
+
+export function OwnerSignIn() {
+  const { working, error, signIn } = useOwnerSignIn();
+  return <>
+    <Heading title="Sign in">Systems Engineering Lab</Heading>
+    <form className="panel form owner-sign-in" onSubmit={(event) => void signIn(event)}>
+      <label>Owner email<input name="email" type="email" required autoComplete="username" /></label>
+      <label>Password<input name="password" type="password" required autoComplete="current-password" /></label>
+      <button className="primary" disabled={working}>{working ? "Signing in…" : "Sign in"}</button>
+      {error && <p role="alert">{error}</p>}
+    </form>
+  </>;
+}
+
+function useOwnerAccess() {
+  const session = auth.useSession();
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const onSessionLost = () => setNeedsSignIn(true);
+    const recheckRestoredPage = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener(sessionLostEvent, onSessionLost);
+    window.addEventListener("pageshow", recheckRestoredPage);
+    return () => {
+      window.removeEventListener(sessionLostEvent, onSessionLost);
+      window.removeEventListener("pageshow", recheckRestoredPage);
+    };
+  }, []);
+
+  const signedOut = needsSignIn || (!session.isPending && !session.error && !session.data);
+  useEffect(() => {
+    if (signedOut) window.location.replace(signInUrl());
+  }, [signedOut]);
 
   async function signOut() {
     if (working) return;
@@ -59,7 +92,6 @@ function useOwnerAccess() {
         return;
       }
       setNeedsSignIn(true);
-      await refetch();
     } catch {
       setError("Couldn’t sign out. Try again.");
     } finally {
@@ -67,25 +99,18 @@ function useOwnerAccess() {
     }
   }
 
-  return { session, needsSignIn, working, error, signIn, signOut };
+  return { session, signedOut, working, error, signOut };
 }
 
 export function OwnerAccess({ children }: { children: ReactNode }) {
-  const { session, needsSignIn, working, error, signIn, signOut } = useOwnerAccess();
-  if (session.isPending && !needsSignIn) return <Heading title="Checking workspace access…" />;
-  if (session.error && !needsSignIn) return <>
+  const { session, signedOut, working, error, signOut } = useOwnerAccess();
+  if (signedOut) return null;
+  if (session.isPending) return <Heading title="Checking workspace access…" />;
+  if (session.error) return <>
     <Heading title="Couldn’t check workspace access" />
     <button onClick={() => void session.refetch()}>Try again</button>
   </>;
-  if (!session.data || needsSignIn) return <>
-    <Heading title="Sign in to the local workspace">Use the owner account to open your saved work.</Heading>
-    <form className="panel form owner-sign-in" onSubmit={(event) => void signIn(event)}>
-      <label>Owner email<input name="email" type="email" required autoComplete="username" /></label>
-      <label>Password<input name="password" type="password" required autoComplete="current-password" /></label>
-      <button className="primary" disabled={working}>{working ? "Signing in…" : "Sign in"}</button>
-      {error && <p role="alert">{error}</p>}
-    </form>
-  </>;
+  if (!session.data) return null;
   return <WorkspaceProvider key={session.data.session.id}>
     <div className="actions owner-actions">
       <button onClick={() => void signOut()} disabled={working}>{working ? "Signing out…" : "Sign out"}</button>

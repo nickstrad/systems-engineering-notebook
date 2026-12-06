@@ -10,8 +10,12 @@ import { LocalConversation, LocalWorkspace, localWorkspacePath } from "./workspa
 import { LocalLibrary, localLibraryPath } from "./workspace/LocalLibrary";
 import { OwnerAccess } from "./workspace/OwnerAccess";
 
-const surfaces = [
-  ["Local workspace", localWorkspacePath], ["Demo workspace", "/workspace"], ["Items", "/items"], ["Library", localLibraryPath], ["Lab", "/lab"],
+const workspaceSurfaces = [
+  ["Conversations", localWorkspacePath], ["Library", localLibraryPath],
+] as const;
+
+const demoSurfaces = [
+  ["Demo workspace", "/demo"], ["Sample items", "/items"], ["Sample lab", "/lab"],
 ] as const;
 
 const slices = [
@@ -25,7 +29,6 @@ const slices = [
 function Home() {
   return <>
     <Heading title="Engineering Lab">Walk through a fencing investigation using illustrative data. Changes are saved in this browser.</Heading>
-    <div className="actions"><Action to={localWorkspacePath}>Open local workspace</Action></div>
     <div className="cards walkthroughs">{slices.map((slice) => <Panel key={slice.title} title={slice.title}>
       <p>{slice.description}</p><Action to={slice.to}>{slice.action}</Action>
     </Panel>)}</div>
@@ -69,21 +72,23 @@ function Item({ session, change, tab, path, from }: ViewProps & { tab: ItemTab; 
   </>;
 }
 
-export default function App() {
+export default function App({ showDemo }: { showDemo: boolean }) {
   const { session, change, path } = useSession();
   const props = { session, change };
   const [route, query] = path.split("?");
   const params = new URLSearchParams(query);
   const localThreadId = route.startsWith(`${localWorkspacePath}/`) ? route.slice(localWorkspacePath.length + 1) : undefined;
   const isLocalLibrary = route === localLibraryPath;
-  const isLocalWorkspace = isLocalLibrary || route === localWorkspacePath || localThreadId !== undefined;
+  const isWorkspaceHome = route === "/" || route === localWorkspacePath;
+  const isLocalWorkspace = isLocalLibrary || isWorkspaceHome || localThreadId !== undefined;
+  const surfaces = showDemo ? [...workspaceSurfaces, ...demoSurfaces] : workspaceSurfaces;
   const tab = itemTabs.find((name) => route === `/items/${name}`);
   useEffect(() => {
     window.scrollTo(0, 0);
     document.getElementById("workspace-content")?.focus({ preventScroll: true });
   }, [path]);
   const pages: Record<string, ReactNode> = {
-    "/": <Home />,
+    "/demo": <Home />,
     "/workspace": <Workspace {...props} />,
     "/workspace/thread": <><Heading title="Discussion">Ask about the reading and keep what you learn in the discussion.</Heading><Conversation {...props} /></>,
     "/items": <ItemIndex {...props} />,
@@ -106,16 +111,20 @@ export default function App() {
     <header className="rail">
       <a className="brand" href="#/">Systems Engineering Lab</a>
       <nav aria-label="Main navigation">
-        {surfaces.map(([label, to]) => <a key={to} href={`#${to}`} aria-current={(route === to || route.startsWith(`${to}/`)) ? "page" : undefined}>{label}</a>)}
+        {surfaces.map(([label, to]) => <a key={to} href={`#${to}`}
+          aria-current={(route === to || route.startsWith(`${to}/`) || (to === localWorkspacePath && isWorkspaceHome)) ? "page" : undefined}>{label}</a>)}
       </nav>
-      <p className="demo-label">{isLocalWorkspace ? "Saved on this computer" : "Fake data prototype"}</p>
+      {showDemo && !isLocalWorkspace && <p className="demo-label">Fake data prototype</p>}
     </header>
     <main className="content" id="workspace-content" tabIndex={-1}>
-      {isLocalWorkspace ? <OwnerAccess>{isLocalLibrary ? <LocalLibrary /> : localThreadId === undefined ? <LocalWorkspace /> :
-        <LocalConversation id={localThreadId} reading={params.get("reading") ?? undefined}
-          passage={params.get("passage") ?? undefined} item={params.get("item") ?? undefined} />}
-      </OwnerAccess> : tab ? <Item {...props} tab={tab} path={path} from={getItemTab(params.get("from"))} />
-        : pages[route] ?? <><Heading title="View unavailable" /><Action to="/">Open walkthroughs</Action></>}
+      <OwnerAccess>
+        {isLocalLibrary ? <LocalLibrary /> : localThreadId !== undefined ?
+          <LocalConversation id={localThreadId} reading={params.get("reading") ?? undefined}
+            passage={params.get("passage") ?? undefined} item={params.get("item") ?? undefined} />
+          : isWorkspaceHome || !showDemo ? <LocalWorkspace />
+          : tab ? <Item {...props} tab={tab} path={path} from={getItemTab(params.get("from"))} />
+          : pages[route] ?? <><Heading title="View unavailable" /><Action to="/demo">Open walkthroughs</Action></>}
+      </OwnerAccess>
     </main>
   </div>;
 }

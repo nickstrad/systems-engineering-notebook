@@ -3,6 +3,18 @@ import { signInOwner, testOwner } from "./support/owner";
 
 const id = "47bcfc52-0f43-4722-96e0-ed3650467741";
 
+test("signed-out visitors see sign-in before the workspace renders", async ({ page, request }) => {
+  const response = await request.get("/", { maxRedirects: 0 });
+  expect(response.status()).toBe(307);
+  expect(response.headers().location).toBe("/sign-in");
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  await page.goto("/#/demo");
+  await expect(page).toHaveURL(/\/sign-in#\/demo$/);
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Open design" })).toHaveCount(0);
+});
+
 test("workspace endpoints require an owner and the mounted signup endpoint is closed", async ({ request }) => {
   const readRoutes = [
     "/api/trpc/conversations.list",
@@ -35,7 +47,7 @@ test("workspace endpoints require an owner and the mounted signup endpoint is cl
 test("phone sign-in returns to the original private route and sign-out removes access across back navigation", async ({ page, request }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/local/workspace");
-  await expect(page.getByRole("heading", { name: "Sign in to the local workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.getByLabel("Owner email").fill(testOwner.email);
   await page.getByLabel("Password", { exact: true }).fill("fixture-only-wrong-password");
@@ -55,16 +67,16 @@ test("phone sign-in returns to the original private route and sign-out removes a
   expect(token?.httpOnly).toBe(true);
   expect(token?.sameSite).toBe("Lax");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Sign in to the local workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   await expect(privateHeading).toHaveCount(0);
   const revoked = await request.get("/api/trpc/conversations.list", { headers: { Cookie: `${token!.name}=${token!.value}` } });
   expect(revoked.status()).toBe(401);
   await page.goBack();
-  await expect(page.getByRole("heading", { name: "Sign in to the local workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   await expect(privateHeading).toHaveCount(0);
 
   await page.goto(thread);
-  await expect(page.getByRole("heading", { name: "Sign in to the local workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   await signInOwner(page);
   await expect(page).toHaveURL(thread);
   await expect(privateHeading).toBeVisible();

@@ -30,6 +30,7 @@ Source of truth for decisions, slice acceptance, and review status. The [deliver
 | 2026-12-05 | Astra planned and reviewed the local scan-to-OCR flow. Sol added explicit page-range consent, concurrent page jobs with durable leases and checkpoints, transcript review before indexing, physical-page citations, and environment-based pgvector/turbopuffer defaults. Disposable Alpine pgvector and live synthetic turbopuffer checks passed; Playwright covered the scan-to-citation flow offline. |
 | 2026-12-05 | Migrated the UI, Better Auth and tRPC to Next.js App Router. Astra planned and reviewed the isolated Cloudflare Poppler renderer. Verified the Next.js build, 38 unit tests, 10 offline browser tests, two renderer tests with local Poppler, and a Wrangler image build/dry run. Production Vercel and Cloudflare smoke tests remain on the release checklist. |
 | 2026-12-05 | Added make owner-prod for interactive TypeScript provisioning against an explicit SSL Neon URL. A synthetic terminal check confirmed the URL and password stay hidden. Existing owner-auth tests passed against disposable SQLite. |
+| 2026-12-05 | Added a server-side owner check before rendering the workspace and a dedicated sign-in page. Conversations is the landing view. Production navigation shows Conversations and Library, with investigations reachable through their conversations. |
 
 ## 1. Goal
 

@@ -3,8 +3,8 @@ import { signInOwner } from "./support/owner";
 
 test("a learner creates and resumes a conversation across browser contexts", async ({ page, browser }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Open local workspace" }).click();
   await signInOwner(page);
+  await expect(page.getByRole("heading", { name: "Conversations", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Saved conversations" })).toBeVisible();
   await page.getByLabel("Title").fill("Failure detection notes");
   await page.getByRole("button", { name: "Create conversation" }).click();
@@ -42,6 +42,8 @@ test("the API denies cross-origin requests", async ({ request }) => {
 
 test("the demo design still supports saving and accepting a revision", async ({ page }) => {
   await page.goto("/");
+  await signInOwner(page);
+  await page.getByRole("link", { name: "Demo workspace" }).click();
   await page.getByRole("link", { name: "Open design" }).click();
   await page.getByRole("link", { name: "Review engineering item" }).click();
   await page.getByRole("button", { name: "Save engineering item" }).click();
