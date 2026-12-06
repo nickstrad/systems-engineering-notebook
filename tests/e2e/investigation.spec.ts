@@ -4,13 +4,14 @@ import { expect, test } from "@playwright/test";
 import { signInOwner } from "./support/owner";
 
 test("an investigation preserves revisions, a pinned brief, evidence reviews and synthesis across reload", async ({ page, browser }) => {
+  const itemTitle = `Fencing investigation ${"x".repeat(96)}`;
   await page.goto("/#/local/workspace");
   await signInOwner(page);
   await page.getByLabel("Title").fill("Stale writes discussion");
   await page.getByRole("button", { name: "Create conversation" }).click();
   await page.getByRole("link", { name: "Create engineering item" }).click();
   await expect(page.getByRole("heading", { name: "Review engineering item" })).toBeVisible();
-  await page.getByLabel("Item title").fill("Fencing investigation");
+  await page.getByLabel("Item title").fill(itemTitle);
   await page.getByLabel("Objective").fill("Determine whether old tokens can write.");
   await page.getByLabel("Scope", { exact: true }).fill("One destination and one resource.");
   await page.getByLabel("Initial design").fill("Compare the token with the last accepted token.");
@@ -66,7 +67,11 @@ test("an investigation preserves revisions, a pinned brief, evidence reviews and
   await page.getByText("Accepted design history").click();
   await expect(page.getByText("Compare the token with the last accepted token.")).toBeVisible();
 
-  await page.getByRole("link", { name: "Experiment brief" }).click();
+  const mainNavigation = page.getByRole("navigation", { name: "Main navigation" });
+  await mainNavigation.getByRole("link", { name: "Lab", exact: true }).click();
+  const labItem = page.locator("section").filter({ has: page.getByRole("heading", { name: itemTitle, exact: true }) });
+  await expect(labItem.getByText("No saved brief", { exact: false })).toBeVisible();
+  await labItem.getByRole("link", { name: "Plan experiment" }).click();
   await page.getByLabel("Hypothesis").fill("Fencing prevents old tokens from writing.");
   await page.getByLabel("Workload and fault model").fill("Hold one worker's request in transit.");
   await page.getByLabel("Baseline and variant").fill("Without and with destination fencing.");
@@ -124,10 +129,20 @@ test("an investigation preserves revisions, a pinned brief, evidence reviews and
   await expect(page.getByText("Synthesis reviewed")).toBeVisible();
   const savedSynthesis = page.locator(".panel").filter({ has: page.getByRole("heading", { name: "Synthesis v1" }) });
   await expect(savedSynthesis.getByText(synthesis, { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Back to conversation" }).click();
-  await page.getByRole("link", { name: "Open engineering item" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mainNavigation.getByRole("link", { name: "Engineering Items", exact: true }).click();
+  const savedItem = page.locator("section").filter({ has: page.getByRole("heading", { name: itemTitle, exact: true }) });
+  await expect(savedItem.getByText("Paused", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await savedItem.getByRole("link", { name: "Open engineering item" }).click();
   await expect(page.getByRole("heading", { name: "Accepted design · v2" })).toBeVisible();
-  await page.getByRole("link", { name: "Project and evidence" }).click();
+  await mainNavigation.getByRole("link", { name: "Lab", exact: true }).click();
+  await expect(labItem.getByText("Brief v1 · Project linked · 1 reported run · 1 illustrative run")).toBeVisible();
+  for (const width of [390, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await labItem.getByRole("link", { name: "Project and evidence" }).click();
   await expect(page.getByText("Stale gate review · reported evidence · brief, design or project revision changed")).toBeVisible();
   await page.getByRole("button", { name: "Resume item" }).click();
   await expect(page.getByText("Item active")).toBeVisible();

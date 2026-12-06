@@ -31,6 +31,7 @@ Source of truth for decisions, slice acceptance, and review status. The [deliver
 | 2026-12-05 | Migrated the UI, Better Auth and tRPC to Next.js App Router. Astra planned and reviewed the isolated Cloudflare Poppler renderer. Verified the Next.js build, 38 unit tests, 10 offline browser tests, two renderer tests with local Poppler, and a Wrangler image build/dry run. Production Vercel and Cloudflare smoke tests remain on the release checklist. |
 | 2026-12-05 | Added make owner-prod for interactive TypeScript provisioning against an explicit SSL Neon URL. A synthetic terminal check confirmed the URL and password stay hidden. Existing owner-auth tests passed against disposable SQLite. |
 | 2026-12-05 | Added a server-side owner check before rendering the workspace and a dedicated sign-in page. Conversations is the landing view. Production navigation shows Conversations and Library, with investigations reachable through their conversations. |
+| 2026-12-06 | Added signed-in Engineering Items and Lab indexes backed by saved investigations. Applied Astra’s UX review of title wrapping, objective previews, Lab empty states, and reported versus illustrative runs. The full Playwright suite passed, including navigation from Lab to saved briefs and evidence at phone through desktop widths. |
 
 ## 1. Goal
 

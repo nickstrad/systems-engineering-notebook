@@ -68,6 +68,7 @@ export const appRouter = trpc.router({
     }),
   }),
   investigations: trpc.router({
+    list: investigations.query(({ ctx }) => ctx.investigations.list()),
     get: investigations.input(conversationInput).query(({ ctx, input }) => ctx.investigations.get(input.conversationId)),
     create: investigations.input(conversationInput.extend({ item: itemInput })).mutation(({ ctx, input }) =>
       ctx.investigations.create(input.conversationId, input.item)),

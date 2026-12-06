@@ -20,6 +20,8 @@ Text and Markdown are retained as immutable blobs. A reading retry reuses the sa
 
 An investigation is updated with compare-and-swap in SQLite. A proposal preserves its original base revision while the view refetches. A reviewed gate is scoped to the exact design version, experiment brief version, project commit and run used for the verdict. Reissuing the brief with a different criterion makes the earlier result stale, even when the design and commit stay the same. The browser suite exercises proposal rebase across two contexts and checks the reviewed synthesis after reload.
 
+Engineering Items and Lab use the same persisted investigations as the conversation detail. Lab shows investigations before and after a brief is saved and links directly to the brief and project evidence editors. The authenticated index returns summaries, and investigation writes invalidate the cached list.
+
 The SeaweedFS probe also drove five concurrent pairs of conditional PUTs with `If-None-Match: *` and distinct fixture content. Each pair selected one creator, and the bytes read back matched that creator. The app adapter can use conditional PUT plus exact byte comparison on replay. This probe covers the cached SeaweedFS build and loopback configuration.
 
 ## Owner access

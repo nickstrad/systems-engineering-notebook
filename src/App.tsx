@@ -9,9 +9,11 @@ import { Action, Heading, Panel } from "./prototype/ui";
 import { LocalConversation, LocalWorkspace, localWorkspacePath } from "./workspace/Workspace";
 import { LocalLibrary, localLibraryPath } from "./workspace/LocalLibrary";
 import { OwnerAccess } from "./workspace/OwnerAccess";
+import { engineeringItemsPath, experimentsPath, InvestigationIndex } from "./workspace/InvestigationIndex";
 
 const workspaceSurfaces = [
-  ["Conversations", localWorkspacePath], ["Library", localLibraryPath],
+  ["Conversations", localWorkspacePath], ["Engineering Items", engineeringItemsPath],
+  ["Library", localLibraryPath], ["Lab", experimentsPath],
 ] as const;
 
 const demoSurfaces = [
@@ -80,7 +82,16 @@ export default function App({ showDemo }: { showDemo: boolean }) {
   const localThreadId = route.startsWith(`${localWorkspacePath}/`) ? route.slice(localWorkspacePath.length + 1) : undefined;
   const isLocalLibrary = route === localLibraryPath;
   const isWorkspaceHome = route === "/" || route === localWorkspacePath;
-  const isLocalWorkspace = isLocalLibrary || isWorkspaceHome || localThreadId !== undefined;
+  const isEngineeringItems = route === engineeringItemsPath || (!showDemo && route === "/items");
+  const isLab = route === experimentsPath || (!showDemo && route === "/lab");
+  const itemView = params.get("item") ?? undefined;
+  const activeWorkspacePath = isEngineeringItems ? engineeringItemsPath
+    : isLab ? experimentsPath
+    : isLocalLibrary ? localLibraryPath
+    : isWorkspaceHome ? localWorkspacePath
+    : localThreadId === undefined ? undefined
+    : itemView === "experiment" || itemView === "evidence" ? experimentsPath
+    : itemView ? engineeringItemsPath : localWorkspacePath;
   const surfaces = showDemo ? [...workspaceSurfaces, ...demoSurfaces] : workspaceSurfaces;
   const tab = itemTabs.find((name) => route === `/items/${name}`);
   useEffect(() => {
@@ -112,15 +123,16 @@ export default function App({ showDemo }: { showDemo: boolean }) {
       <a className="brand" href="#/">Systems Engineering Lab</a>
       <nav aria-label="Main navigation">
         {surfaces.map(([label, to]) => <a key={to} href={`#${to}`}
-          aria-current={(route === to || route.startsWith(`${to}/`) || (to === localWorkspacePath && isWorkspaceHome)) ? "page" : undefined}>{label}</a>)}
+          aria-current={(activeWorkspacePath === to || (!activeWorkspacePath && (route === to || route.startsWith(`${to}/`)))) ? "page" : undefined}>{label}</a>)}
       </nav>
-      {showDemo && !isLocalWorkspace && <p className="demo-label">Fake data prototype</p>}
+      {showDemo && !activeWorkspacePath && <p className="demo-label">Fake data prototype</p>}
     </header>
     <main className="content" id="workspace-content" tabIndex={-1}>
       <OwnerAccess>
-        {isLocalLibrary ? <LocalLibrary /> : localThreadId !== undefined ?
+        {isEngineeringItems || isLab ? <InvestigationIndex lab={isLab} />
+          : isLocalLibrary ? <LocalLibrary /> : localThreadId !== undefined ?
           <LocalConversation id={localThreadId} reading={params.get("reading") ?? undefined}
-            passage={params.get("passage") ?? undefined} item={params.get("item") ?? undefined} />
+            passage={params.get("passage") ?? undefined} item={itemView} />
           : isWorkspaceHome || !showDemo ? <LocalWorkspace />
           : tab ? <Item {...props} tab={tab} path={path} from={getItemTab(params.get("from"))} />
           : pages[route] ?? <><Heading title="View unavailable" /><Action to="/demo">Open walkthroughs</Action></>}

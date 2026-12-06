@@ -9,7 +9,7 @@ const tabs = [
   ["design", "Design"], ["experiment", "Experiment brief"], ["evidence", "Project and evidence"], ["synthesis", "Synthesis"],
 ] as const;
 
-function investigationLink(path: string, tab = "design") {
+export function investigationLink(path: string, tab = "design") {
   return `${path}?item=${tab}`;
 }
 
@@ -21,12 +21,16 @@ function useInvestigation(conversationId: string, path: string) {
   const create = useMutation(trpc.investigations.create.mutationOptions({
     onSuccess(saved) {
       client.setQueryData(get.queryKey, saved);
+      void client.invalidateQueries(trpc.investigations.list.queryFilter());
       go(investigationLink(path));
     },
     onError: () => client.invalidateQueries({ queryKey: get.queryKey }),
   }));
   const apply = useMutation(trpc.investigations.transition.mutationOptions({
-    onSuccess: (saved) => client.setQueryData(get.queryKey, saved),
+    onSuccess(saved) {
+      client.setQueryData(get.queryKey, saved);
+      void client.invalidateQueries(trpc.investigations.list.queryFilter());
+    },
     onError: () => client.invalidateQueries({ queryKey: get.queryKey }),
   }));
   const exporting = useMutation({

@@ -7,7 +7,7 @@ import { Investigation, InvestigationLink } from "./Investigation";
 
 export const localWorkspacePath = "/local/workspace";
 
-function threadPath(id: string) {
+export function threadPath(id: string) {
   return `${localWorkspacePath}/${id}`;
 }
 

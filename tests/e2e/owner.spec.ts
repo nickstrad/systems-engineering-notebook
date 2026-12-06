@@ -18,6 +18,7 @@ test("signed-out visitors see sign-in before the workspace renders", async ({ pa
 test("workspace endpoints require an owner and the mounted signup endpoint is closed", async ({ request }) => {
   const readRoutes = [
     "/api/trpc/conversations.list",
+    "/api/trpc/investigations.list",
     `/api/trpc/discussion.read?input=${encodeURIComponent(JSON.stringify({ conversationId: id, sourceId: id }))}`,
     `/api/trpc/investigations.get?input=${encodeURIComponent(JSON.stringify({ conversationId: id }))}`,
   ];

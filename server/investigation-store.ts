@@ -22,6 +22,11 @@ export async function createInvestigationStore(db: SqlDatabase, conversations: C
     )${tableSyntax(db).strict};
   `);
   const read = db.statement("SELECT revision, payload FROM engineering_investigations WHERE conversation_id = ?");
+  const list = db.statement(`
+    SELECT i.payload FROM engineering_investigations i
+    JOIN conversations c ON c.id = i.conversation_id
+    ORDER BY c.created_at DESC, c.${db.orderColumn} DESC
+  `);
   const insert = db.statement(`
     INSERT INTO engineering_investigations (conversation_id, revision, payload)
     VALUES (?, 1, ?) ON CONFLICT (conversation_id) DO NOTHING
@@ -33,7 +38,7 @@ export async function createInvestigationStore(db: SqlDatabase, conversations: C
   async function load(id: string) {
     const row = await read.get(id);
     if (!row) return null;
-    return { revision: Number(row.revision), item: investigationSchema.parse(JSON.parse(String(row.payload))) };
+    return { revision: Number(row.revision), item: readItem(row.payload) };
   }
   function conflict(message = "The item changed in another view. Review the current version and try again."): never {
     throw new TRPCError({ code: "CONFLICT", message });
@@ -47,6 +52,19 @@ export async function createInvestigationStore(db: SqlDatabase, conversations: C
     return current;
   }
   return {
+    async list() {
+      return (await list.all()).map(({ payload }) => {
+        const { conversationId, title, objective, lifecycle, briefs, project, runs } = readItem(payload);
+        const reportedRunCount = runs.filter((run) => run.provenance === "reported").length;
+        return {
+          conversationId, title, objective, lifecycle,
+          briefVersion: briefs.at(-1)?.version ?? null,
+          hasProject: project !== null,
+          reportedRunCount,
+          illustrativeRunCount: runs.length - reportedRunCount,
+        };
+      });
+    },
     async get(id: string) {
       await requireConversation(id);
       return load(id);
@@ -76,6 +94,10 @@ export async function createInvestigationStore(db: SqlDatabase, conversations: C
       return briefExport(item, version);
     },
   };
+}
+
+function readItem(payload: unknown) {
+  return investigationSchema.parse(JSON.parse(String(payload)));
 }
 
 function briefExport(item: Investigation, version: number) {
