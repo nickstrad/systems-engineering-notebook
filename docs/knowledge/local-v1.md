@@ -34,11 +34,4 @@ Astra ran the Docker app smoke with canned model output, verifying owner sign-in
 
 ## Starting the persistent local workspace
 
-When backend settings are kept in the ignored `.env.docker.local`, pass the same file to Compose and Node. Use the persistent project name to reopen the existing volumes.
-
-```sh
-docker compose --env-file .env.docker.local -p systems-engineering-lab up -d --wait
-LAB_MODEL_MODE=gateway node --env-file=.env.docker.local node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5181 --strictPort
-```
-
-Choose `LAB_MODEL_MODE=fixture` to work with canned answers. A developer can use the SQLite/filesystem fallback by starting the app without the Docker adapter variables.
+Run `make dev-gateway` for the persistent Docker workspace with gateway answers or `make dev-docker` for canned answers. Both commands use `.env.docker.local` and the `systems-engineering-lab` Compose project by default. `make services-down` stops that project and retains its volumes. Run `make dev` to use SQLite and local files.

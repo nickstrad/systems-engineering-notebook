@@ -14,7 +14,22 @@ A personal workspace for studying distributed systems, developing designs, and l
 
 ## Run locally
 
-Use Node.js 22.13+ or 24+.
+Use Node.js 22.13+ or 24+. Run `make` to list the local commands.
+
+| Command | Purpose |
+| --- | --- |
+| `make install browsers` | Install dependencies and Playwright Chromium. |
+| `make dev` | Start the SQLite workspace with canned answers. |
+| `make dev-docker` | Start PostgreSQL, SeaweedFS, and the app with canned answers. |
+| `make dev-gateway` | Start the Docker-backed workspace with the configured AI Gateway. |
+| `make check` | Build and run unit, property, and SQLite browser tests. |
+| `make test-docker` | Verify the Docker-backed app with disposable services and canned answers. |
+| `make services-status` | Check the persistent local Docker services. |
+| `make kb-reindex` | Refresh the knowledge index. |
+
+The Docker targets default to `.env.docker.local` and the `systems-engineering-lab` Compose project. Use `DOCKER_ENV_FILE=.env.development.local` if the Docker settings below are in that file. Use `PORT=5182` or `SQLITE_PORT=5174` to change the app port. Stop the current Vite process before switching modes in the same checkout. For first-time owner setup, `make owner-sqlite` and `make owner-docker` use the same credentials described below.
+
+See [the sample environment file](.env.example) for the AI Gateway token and owner authentication settings. Put your gateway token in the ignored `.env.development.local` as `AI_GATEWAY_API_KEY` or `AI_API`. One gateway token is sufficient for model access.
 
 ```sh
 npm ci
