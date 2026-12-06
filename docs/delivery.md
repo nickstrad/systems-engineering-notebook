@@ -32,6 +32,8 @@ The brief names the Vercel AI SDK, so this plan uses that meaning for “Vercel 
 
 ## Conversation behavior
 
+The [RAG plan](rag-plan.md) extends this behavior with default retrieval from the owner's reading library, stable excerpt citations, and independent public web search.
+
 A conversation is open-ended Q&A. During implementation, send the question and relevant conversation turns to a server-side model through the [Vercel AI SDK](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot). When the learner is discussing a reading, retrieve relevant passages from the attached sources and pass them with stable citation references. The model generates the answer. The UI identifies cited material, interpretation, uncertainty and missing context. Open-ended questions, follow-ups, and directly requested explanations work independently of optional prediction and transfer exercises.
 
 For local wiring, use the storage adapter with SeaweedFS in Docker and the database adapter with local PostgreSQL. The hosted application targets Cloudflare R2 and Neon. Choose the boundaries and service configuration during schema and API work. The Vite prototype uses browser-local fixtures. The durable local workspace has server-managed state and supports canned or gateway answers. Gateway turns currently return a complete answer after generation.

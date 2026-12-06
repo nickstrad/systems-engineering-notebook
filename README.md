@@ -9,6 +9,7 @@ A personal workspace for studying distributed systems, developing designs, and l
 | [View inventory](docs/views.md) | Screens, panels and prototype walkthroughs |
 | [Vertical slices](docs/vertical-slices.md) | Connected prototype walkthroughs and device acceptance checks |
 | [Delivery sequence](docs/delivery.md) | Workflow from fake-data views to schemas, API and implementation |
+| [Shared-library RAG plan](docs/rag-plan.md) | Planned PDF and article ingestion, chunking, embeddings, and retrieval |
 | [Notebook archive](archive/README.md) | The previous reading room, learning guides, notes and projects |
 | [Archived design tutorials](archive/design/README.md) | Tutorial schema, sample content and authoring guide |
 
