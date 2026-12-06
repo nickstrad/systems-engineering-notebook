@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import type { AppRouter } from "../../server/router";
 import { InteractiveWidget } from "../prototype/Widgets";
 import { Panel } from "../prototype/ui";
+import { ModelSelector } from "./ModelSelector";
 import { useTRPC } from "./api";
 
 type Thread = inferRouterOutputs<AppRouter>["discussion"]["thread"];
@@ -27,8 +28,19 @@ function useDiscussion(conversationId: string) {
   const queryClient = useQueryClient();
   const options = trpc.discussion.thread.queryOptions({ conversationId });
   const refresh = () => queryClient.invalidateQueries({ queryKey: options.queryKey });
+  const modelOptions = trpc.discussion.models.queryOptions({ conversationId });
+  const models = useQuery({ ...modelOptions, staleTime: 60_000 });
+  const selectModel = useMutation(trpc.discussion.selectModel.mutationOptions({
+    onSuccess: ({ selectedId }) => queryClient.setQueryData(modelOptions.queryKey, (catalog) =>
+      catalog ? { ...catalog, selectedId } : catalog),
+  }));
   const addReading = useMutation(trpc.discussion.addReading.mutationOptions({ onSuccess: refresh }));
-  const ask = useMutation(trpc.discussion.ask.mutationOptions({ onSettled: refresh }));
+  const ask = useMutation(trpc.discussion.ask.mutationOptions({
+    onSettled: refresh,
+    onError: (error) => {
+      if (error.data?.code === "CONFLICT") void queryClient.invalidateQueries({ queryKey: modelOptions.queryKey });
+    },
+  }));
   const retry = useMutation(trpc.discussion.retry.mutationOptions({ onSettled: refresh }));
   const saveTakeaway = useMutation(trpc.discussion.saveTakeaway.mutationOptions({ onSuccess: refresh }));
   const thread = useQuery({
@@ -36,7 +48,7 @@ function useDiscussion(conversationId: string) {
     refetchInterval: (query) => ask.isPending || retry.isPending || query.state.data?.turns.some((turn) => turn.status === "pending")
       ? 1000 : false,
   });
-  return { thread, addReading, ask, retry, saveTakeaway };
+  return { thread, addReading, ask, retry, saveTakeaway, models, selectModel };
 }
 
 function useReadingForm(
@@ -132,11 +144,11 @@ function ReadingInspector({ conversationId, sourceId, passageId, path }: {
   </Panel>;
 }
 
-function useQuestionForm(conversationId: string, ask: ReturnType<typeof useDiscussion>["ask"]) {
+function useQuestionForm(conversationId: string, ask: ReturnType<typeof useDiscussion>["ask"], expectedModelId: string | undefined) {
   const lastAttempt = useRef<{ id: string; question: string; sourceId: string | null } | null>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (ask.isPending) return;
+    if (ask.isPending || !expectedModelId) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     const question = String(data.get("question") ?? "").trim();
@@ -146,7 +158,7 @@ function useQuestionForm(conversationId: string, ask: ReturnType<typeof useDiscu
       lastAttempt.current = { id: crypto.randomUUID(), question, sourceId };
     }
     try {
-      await ask.mutateAsync({ ...lastAttempt.current, conversationId });
+      await ask.mutateAsync({ ...lastAttempt.current, conversationId, expectedModelId });
       const questionInput = form.elements.namedItem("question");
       if (questionInput instanceof HTMLTextAreaElement) questionInput.value = "";
       lastAttempt.current = null;
@@ -157,21 +169,27 @@ function useQuestionForm(conversationId: string, ask: ReturnType<typeof useDiscu
   return submit;
 }
 
-function Messages({ conversationId, data, path, ask, retry }: {
+function Messages({ conversationId, data, path, ask, retry, models, selectModel }: {
   conversationId: string;
   data: Thread;
   path: string;
   ask: ReturnType<typeof useDiscussion>["ask"];
   retry: ReturnType<typeof useDiscussion>["retry"];
+  models: ReturnType<typeof useDiscussion>["models"];
+  selectModel: ReturnType<typeof useDiscussion>["selectModel"];
 }) {
-  const submit = useQuestionForm(conversationId, ask);
-  return <Panel title="Messages">
+  const questionRef = useRef<HTMLTextAreaElement>(null);
+  const busy = ask.isPending || retry.isPending || selectModel.isPending;
+  const catalog = models.data;
+  const selected = catalog?.selectedId ?? catalog?.defaultId;
+  const ready = catalog?.models.some(({ id }) => id === selected) ?? false;
+  const submit = useQuestionForm(conversationId, ask, selected);
+  return <section className="panel chat-thread" aria-label="Conversation">
     {data.turns.length === 0 && <p>No messages yet.</p>}
     {data.turns.map((turn) => <article className="discussion-turn" key={turn.id}>
-      <div className="message learner">
-        <h3>Your question</h3>
+      <div className="chat-bubble chat-user" role="group" aria-label="Your message">
         <p className="reading-text">{turn.question}</p>
-        <p>{data.sources.find((source) => source.id === turn.sourceId)?.title ?? "Source-free"}</p>
+        {turn.sourceId && <p className="chat-model-id">{data.sources.find((source) => source.id === turn.sourceId)?.title}</p>}
       </div>
       {turn.status === "pending" && <p role="status">Preparing an answer…</p>}
       {turn.failure && <div className="actions">
@@ -179,31 +197,67 @@ function Messages({ conversationId, data, path, ask, retry }: {
         <button disabled={retry.isPending} onClick={() => retry.mutate({
           conversationId, id: turn.id, attempt: turn.attempt,
         })}>Retry answer</button>
+        <button disabled={busy} onClick={() => {
+          const editor = questionRef.current;
+          if (!editor) return;
+          editor.value = turn.question;
+          const source = editor.form?.elements.namedItem("source");
+          if (source instanceof HTMLSelectElement) source.value = turn.sourceId ?? "";
+          editor.focus();
+        }}>Use question again</button>
       </div>}
-      {turn.answer && <div className="message">
-        <h3>Answer</h3>
+      {turn.answer && <div className="chat-bubble chat-assistant" role="group" aria-label="Assistant reply">
+        {turn.modelId && <p className="chat-model-id">{catalog?.models.find((entry) => entry.id === turn.modelId)?.name ?? turn.modelId}</p>}
         <p className="reading-text">{turn.answer.text}</p>
         {turn.sourceId && turn.answer.citations.length > 0 && <ul className="citation-list" aria-label="Citations">
           {turn.answer.citations.map((citation, index) => <li key={citation}>
             <a href={readingLink(path, turn.sourceId!, citation)}>Passage {index + 1}</a>
           </li>)}
         </ul>}
+        {turn.answer.webSearchUnavailable && <p role="status">No web sources could be included in this answer.</p>}
+        {turn.answer.webSources && turn.answer.webSources.length > 0 && <>
+          <h4>Web search results</h4>
+          <ul className="citation-list" aria-label="Web search results">
+            {turn.answer.webSources.map(({ title, url }) => <li key={url}><a href={url}>{title}</a></li>)}
+          </ul>
+        </>}
         {turn.answer.widgets.map((widget, index) => <InteractiveWidget key={index} widget={widget} />)}
       </div>}
     </article>)}
-    {retry.isError && <p role="alert">Couldn’t retry the answer. Try again.</p>}
-    <form className="form" onSubmit={(event) => void submit(event)}>
-      <label>Question<textarea name="question" required maxLength={2000} rows={3} readOnly={ask.isPending} /></label>
-      <label>Reading for this question<select name="source" disabled={ask.isPending}>
-        <option value="">No reading · source-free question</option>
-        {data.sources.map((source) => <option value={source.id} key={source.id}>{source.title}</option>)}
-      </select></label>
-      <p>In gateway mode, the model receives your question and recent Q&amp;A from the same source selection.
-        If you select a reading, it also receives relevant passages from that reading.</p>
-      <button className="primary" disabled={ask.isPending || retry.isPending}>{ask.isPending ? "Asking…" : "Ask question"}</button>
-      {ask.isError && <p role="alert">Couldn’t submit the question. Try again.</p>}
+    {retry.isError && <p role="alert">{retry.error.message} You can reuse the question with the current model.</p>}
+    <form className="chat-composer" onSubmit={(event) => {
+      if (busy || !ready) {
+        event.preventDefault();
+        return;
+      }
+      void submit(event);
+    }}>
+      <label className="sr-only" htmlFor="chat-question">Question</label>
+      <textarea ref={questionRef} id="chat-question" name="question" placeholder="Ask a question…" required maxLength={2000}
+        rows={2} readOnly={ask.isPending} onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            if (!busy && ready && event.currentTarget.value.trim()) event.currentTarget.form?.requestSubmit();
+          }
+        }} />
+      <div className="chat-toolbar">
+        <ModelSelector catalog={catalog} disabled={busy} error={selectModel.error?.message ?? models.error?.message}
+          onSelect={(modelId) => selectModel.mutate({ conversationId, modelId })} reload={() => void models.refetch()} />
+        <label className="sr-only" htmlFor="chat-reading">Reading for this question</label>
+        <select id="chat-reading" name="source" disabled={ask.isPending}>
+          <option value="">No reading</option>
+          {data.sources.map((source) => <option value={source.id} key={source.id}>{source.title}</option>)}
+        </select>
+        <button className="primary" aria-label="Ask question" disabled={!ready || busy}>{ask.isPending ? "Sending…" : "Send"}</button>
+      </div>
+      {catalog?.mode === "gateway" && <details className="chat-context">
+        <summary>Web search and context</summary>
+        <p>The model uses its general knowledge and can search the web using your current question. Recent messages and excerpts from an optional reading are added separately for the answer.</p>
+      </details>}
+      {models.isError && <p role="alert">Couldn’t load models. <button type="button" onClick={() => void models.refetch()}>Try again</button></p>}
+      {ask.isError && <p role="alert">{ask.error.message || "Couldn’t submit the question. Try again."}</p>}
     </form>
-  </Panel>;
+  </section>;
 }
 
 function Takeaways({ conversationId, takeaways, save }: {
@@ -239,7 +293,7 @@ function Takeaways({ conversationId, takeaways, save }: {
 export function Discussion({ conversationId, path, reading, passage }: {
   conversationId: string; path: string; reading?: string; passage?: string;
 }) {
-  const { thread, addReading, ask, retry, saveTakeaway } = useDiscussion(conversationId);
+  const { thread, addReading, ask, retry, saveTakeaway, models, selectModel } = useDiscussion(conversationId);
   if (thread.isPending) return <p role="status">Loading messages…</p>;
   if (!thread.data) return <div className="actions">
     <p role="alert">Couldn’t load the discussion.</p>
@@ -248,7 +302,7 @@ export function Discussion({ conversationId, path, reading, passage }: {
   return <div className="discussion-layout">
     <div>
       {reading && <ReadingInspector conversationId={conversationId} sourceId={reading} passageId={passage} path={path} />}
-      <Messages conversationId={conversationId} data={thread.data} path={path} ask={ask} retry={retry} />
+      <Messages conversationId={conversationId} data={thread.data} path={path} ask={ask} retry={retry} models={models} selectModel={selectModel} />
     </div>
     <aside aria-label="Readings and takeaways">
       <Readings conversationId={conversationId} sources={thread.data.sources} path={path} addReading={addReading} />

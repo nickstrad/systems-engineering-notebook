@@ -28,11 +28,37 @@ const prediction = z.object({
 const fallback = z.object({ kind: z.literal("unsupported"), title: label, summary: explanation });
 const widget = z.union([timeline, estimator, prediction, fallback]);
 
+const webSource = z.object({
+  title: z.string().trim().min(1).max(400),
+  url: z.url({ protocol: /^https?$/ }).max(2048),
+});
+
+export function readWebEvidence(outputs: unknown[]) {
+  const response = z.object({ results: z.array(z.unknown()) });
+  const known = new Map<string, z.infer<typeof webSource> & { excerpt?: string }>();
+  for (const output of outputs) {
+    const parsed = response.safeParse(output);
+    if (!parsed.success) continue;
+    for (const result of parsed.data.results) {
+      const source = webSource.safeParse(result);
+      if (source.success && !known.has(source.data.url)) {
+        const snippet = z.object({ snippet: z.string() }).safeParse(result);
+        const excerpt = snippet.success ? snippet.data.snippet.slice(0, 750) : undefined;
+        known.set(source.data.url, { ...source.data, ...(excerpt ? { excerpt } : {}) });
+      }
+      if (known.size === 8) return [...known.values()];
+    }
+  }
+  return [...known.values()];
+}
+
 export const answerSchema = z.object({
   version: z.literal(1).default(1),
   text: z.string().trim().min(1).max(16_000),
   citations: z.array(z.string().max(80)).max(3),
   widgets: z.array(widget).max(3),
+  webSources: z.array(webSource).max(8).optional(),
+  webSearchUnavailable: z.literal(true).optional(),
 });
 
 export type Answer = z.infer<typeof answerSchema>;

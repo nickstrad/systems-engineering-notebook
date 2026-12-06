@@ -39,3 +39,9 @@ Run `make dev-gateway` for the persistent Docker workspace with gateway answers 
 ## Archived notebook Library
 
 `make seed-archive` loads the archived notebook into the persistent PostgreSQL workspace. The seed validates unique catalog IDs and ordered queue references, preserves original record fields and document text, and accepts an exact replay without adding another snapshot. The seeded data is read-only in the authenticated Library. The seed stores reading references and archived notebook files locally.
+
+## Conversation models and web search
+
+The public Gateway catalog supplies canonical IDs and current base token rates. The chatbox offers a short list of suggested models and an advanced search across eligible text and tool-capable models. Selection is persisted per conversation and checked at send time. A retry keeps the original turn’s model.
+
+Gateway chat uses model knowledge and can use Perplexity search via AI SDK. The search-enabled generation receives only the current question. Attached passages and recent conversation history are passed separately to an answer step without search tools. Fixture mode uses a local catalog and canned answers for offline tests.

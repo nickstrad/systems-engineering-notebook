@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { Effect, Result } from "effect";
 import type { ConversationRepository } from "./conversations.ts";
 import type { DiscussionRepository, Turn } from "./discussions.ts";
+import type { ModelCatalog } from "./model-catalog.ts";
 import { boundedPrompt, type AnswerModel } from "./model.ts";
 import { maxReadingBytes, rankPassages, readingPassages, type ReadingBlobs } from "./readings.ts";
 
@@ -12,6 +13,7 @@ export function createDiscussionService(
   blobs: ReadingBlobs,
   answerModel: AnswerModel,
   limits: { timeoutMs: number; maxInputChars: number },
+  catalog?: ModelCatalog,
 ) {
   const notFound = () => new TRPCError({ code: "NOT_FOUND" });
   async function requireConversation(id: string) {
@@ -38,12 +40,31 @@ export function createDiscussionService(
         ? [{ question: prior.question, answer: prior.answer.text }] : []);
       const prompt = boundedPrompt(turn.question, passages, history, limits.maxInputChars);
       if (!prompt || (turn.sourceId && !prompt.passages.length)) return yield* Effect.fail("context-limit" as const);
-      return yield* answerModel(prompt, turn.attempt);
+      return yield* answerModel(prompt, turn.attempt, turn.modelId);
     }).pipe(Effect.result));
     await repository.finishTurn(turn, Result.isFailure(result) ? result.failure : result.success);
     return repository.findTurn(turn.conversationId, turn.id);
   }
+  async function selectedModel(conversationId: string) {
+    return catalog ? catalog.require(await repository.conversationModel(conversationId) ?? catalog.defaultId) : null;
+  }
+
+  function configuredCatalog() {
+    if (!catalog) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+    return catalog;
+  }
+
   return {
+    async models(conversationId: string) {
+      await requireConversation(conversationId);
+      return { ...await configuredCatalog().list(), selectedId: await repository.conversationModel(conversationId) };
+    },
+    async selectModel(conversationId: string, id: string | null) {
+      await requireConversation(conversationId);
+      if (id !== null) await configuredCatalog().require(id);
+      await repository.setConversationModel(conversationId, id);
+      return { selectedId: id };
+    },
     async thread(conversationId: string) {
       await requireConversation(conversationId);
       return {
@@ -74,21 +95,32 @@ export function createDiscussionService(
       if (!passage) throw notFound();
       return { source, text: passage.text, passage: { start: passage.start, end: passage.end } };
     },
-    async ask(input: Pick<Turn, "conversationId" | "id" | "question" | "sourceId">) {
+    async ask(input: Pick<Turn, "conversationId" | "id" | "question" | "sourceId"> & { expectedModelId?: string }) {
       await requireConversation(input.conversationId);
       if (input.sourceId) await sourceFor(input.conversationId, input.sourceId);
-      const turn = await repository.startTurn(input, deadline());
+      const previous = await repository.findTurn(input.conversationId, input.id);
+      if (previous) {
+        if (previous.question === input.question && previous.sourceId === input.sourceId) return previous;
+        throw new TRPCError({ code: "CONFLICT" });
+      }
+      const modelId = await selectedModel(input.conversationId);
+      if (catalog && input.expectedModelId !== modelId) {
+        throw new TRPCError({ code: "CONFLICT", message: "The conversation model changed. Review the current model and send again." });
+      }
+      const turn = await repository.startTurn({ ...input, modelId }, deadline());
       if (turn) return answer(turn);
       const existing = await repository.findTurn(input.conversationId, input.id);
       if (existing?.question === input.question && existing.sourceId === input.sourceId) return existing;
       throw new TRPCError({ code: "CONFLICT" });
     },
     async retry(conversationId: string, id: string, attempt: number) {
-      const claimed = await repository.retryTurn(conversationId, id, attempt, deadline());
-      if (claimed) return answer(claimed);
       const existing = await repository.findTurn(conversationId, id);
       if (!existing) throw notFound();
-      return existing;
+      if (existing.attempt !== attempt || existing.status === "answered") return existing;
+      const modelId = catalog ? await catalog.require(existing.modelId ?? catalog.defaultId) : null;
+      const claimed = await repository.retryTurn(conversationId, id, attempt, deadline(), modelId);
+      if (claimed) return answer(claimed);
+      return repository.findTurn(conversationId, id);
     },
     async saveTakeaway(conversationId: string, id: string, text: string) {
       await requireConversation(conversationId);

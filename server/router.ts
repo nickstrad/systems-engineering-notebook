@@ -6,6 +6,7 @@ import type { ArchiveLibrary } from "./archive-library.ts";
 import type { DiscussionService } from "./discussion-service.ts";
 import { investigationCommand, itemInput } from "./investigation.ts";
 import type { InvestigationStore } from "./investigation-store.ts";
+import { modelId } from "./model-catalog.ts";
 import { maxReadingBytes } from "./readings.ts";
 
 const trpc = initTRPC.context<{ conversations: ConversationRepository; ownerId: string | null; discussion?: DiscussionService; investigations?: InvestigationStore; archiveLibrary?: ArchiveLibrary }>().create();
@@ -43,6 +44,9 @@ export const appRouter = trpc.router({
       ctx.investigations.exportBrief(input.conversationId, input.version)),
   }),
   discussion: trpc.router({
+    models: discussion.input(conversationInput).query(({ ctx, input }) => ctx.discussion.models(input.conversationId)),
+    selectModel: discussion.input(conversationInput.extend({ modelId: modelId.nullable() }))
+      .mutation(({ ctx, input }) => ctx.discussion.selectModel(input.conversationId, input.modelId)),
     thread: discussion.input(conversationInput).query(({ ctx, input }) => ctx.discussion.thread(input.conversationId)),
     addReading: discussion.input(conversationInput.extend({
       id: readingId,
@@ -58,6 +62,7 @@ export const appRouter = trpc.router({
       id: z.uuid(),
       question: z.string().trim().min(1).max(2_000),
       sourceId: readingId.nullable(),
+      expectedModelId: modelId,
     })).mutation(({ ctx, input }) => ctx.discussion.ask(input)),
     retry: discussion.input(conversationInput.extend({
       id: z.uuid(),

@@ -111,7 +111,29 @@ test("a reading grounds a retried answer, opens a citation and persists with a t
   await expect(page.getByText(takeaway, { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText(takeaway, { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Answer", exact: true })).toHaveCount(2);
+  await expect(page.getByRole("group", { name: "Assistant reply", exact: true })).toHaveCount(2);
   await expect(page.getByText(question, { exact: true })).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Lease notes" })).toBeVisible();
+});
+
+test("the phone chatbox saves the model choice and sends with Enter", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto("/#/local/workspace");
+  await signInOwner(page);
+  await page.getByLabel("Title").fill("Model selection");
+  await page.getByRole("button", { name: "Create conversation" }).click();
+  const composer = page.locator(".chat-composer");
+  await composer.getByText("Canned responses", { exact: false }).first().click();
+  await expect(composer.getByLabel("Conversation model")).toBeHidden();
+  await composer.getByRole("button", { name: /Canned reasoning example/ }).click();
+  await composer.getByText("Advanced", { exact: true }).click();
+  await expect(composer.getByText("Reasoning supported")).toBeVisible();
+  await page.reload();
+  await expect(composer.locator("summary").first()).toContainText("Canned reasoning example");
+  const question = composer.getByRole("textbox", { name: "Question" });
+  await question.fill("How does compaction work?");
+  await question.press("Enter");
+  await expect(page.getByText(/Illustrative source-free response/)).toBeVisible();
+  await expect(page.locator(".discussion-turn .chat-model-id")).toHaveText("Canned reasoning example");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
 });

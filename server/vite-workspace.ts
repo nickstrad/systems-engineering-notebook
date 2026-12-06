@@ -8,6 +8,7 @@ import { createDiscussionRepository } from "./discussions.ts";
 import { createDiscussionService } from "./discussion-service.ts";
 import { createInvestigationStore } from "./investigation-store.ts";
 import { createArchiveLibrary } from "./archive-library.ts";
+import { createModelCatalog } from "./model-catalog.ts";
 import { createAnswerModel } from "./model.ts";
 import { createWorkspaceAuth, ensureTestOwner, readAuthSecret, readOwnerCredentials } from "./owner-auth.ts";
 import { localReadingBlobs, maxReadingBytes } from "./readings.ts";
@@ -35,7 +36,7 @@ export function workspaceServer(): Plugin {
       const ownerAuth = await createWorkspaceAuth(connection, secret, test);
       if (test) await ensureTestOwner(connection, readOwnerCredentials(vars, config.mode));
       const discussion = createDiscussionService(repository, await createDiscussionRepository(connection.sql),
-        s3?.blobs ?? localReadingBlobs(env.blobRoot), createAnswerModel(env.model), env.model);
+        s3?.blobs ?? localReadingBlobs(env.blobRoot), createAnswerModel(env.model), env.model, createModelCatalog(env.model));
       const investigations = await createInvestigationStore(connection.sql, repository);
       const archiveLibrary = await createArchiveLibrary(connection.sql);
       return { ownerAuth, repository, discussion, investigations, archiveLibrary };

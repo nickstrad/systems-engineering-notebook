@@ -24,6 +24,7 @@ Source of truth for decisions, slice acceptance, and review status. The [deliver
 | 2026-12-05 | R4 reviewed clean. Astra independently verified build, 16 unit/property tests, seven SQLite browser journeys, and the Docker-backed concurrency and restart smoke. All five local slices accepted. |
 | 2026-12-05 | Persistent local services started with named Docker volumes, and owner sign-in plus private workspace query passed on 127.0.0.1:5181. Gateway configuration loaded without making a provider request. Credentials are ignored. |
 | 2026-12-05 | Imported the notebook archive to persistent local PostgreSQL and verified exact replay. The authenticated Library displays 141 reading records, 28 ordered queue entries and 21 archive documents. |
+| 2026-12-05 | Astra reviewed the conversation model picker, regular chatbox and search integration. Search receives the current question only, stale model choice is rejected, and citation IDs are checked against the final trimmed context. Verified live catalog metadata without generation. |
 
 ## 1. Goal
 

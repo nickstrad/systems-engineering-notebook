@@ -6,6 +6,7 @@ const turnSchema = z.object({
   id: z.uuid(),
   conversationId: z.uuid(),
   sourceId: z.uuid().nullable(),
+  modelId: z.string().nullable(),
   question: z.string(),
   status: z.enum(["pending", "answered", "failed"]),
   attempt: z.number(),
@@ -18,7 +19,7 @@ const takeawaySchema = z.object({ id: z.uuid(), text: z.string() });
 export type Turn = z.infer<typeof turnSchema>;
 export type Source = z.infer<typeof sourceSchema>;
 type ItsFailure = NonNullable<Turn["failure"]>;
-type TurnInput = Pick<Turn, "id" | "conversationId" | "sourceId" | "question">;
+type TurnInput = Pick<Turn, "id" | "conversationId" | "sourceId" | "question"> & { modelId?: string | null };
 
 export async function createDiscussionRepository(db: SqlDatabase) {
   const { strict, insertionOrder } = tableSyntax(db);
@@ -37,12 +38,17 @@ export async function createDiscussionRepository(db: SqlDatabase) {
       conversation_id TEXT NOT NULL REFERENCES conversations(id),
       source_id TEXT,
       question TEXT NOT NULL,
+      model_id TEXT,
       status TEXT NOT NULL CHECK (status IN ('pending', 'answered', 'failed')),
       attempt INTEGER NOT NULL,
       deadline ${db.dialect === "sqlite" ? "INTEGER" : "BIGINT"} NOT NULL,
       answer TEXT,
       failure TEXT,
       FOREIGN KEY (conversation_id, source_id) REFERENCES reading_sources(conversation_id, id)
+    )${strict};
+    CREATE TABLE IF NOT EXISTS conversation_models (
+      conversation_id TEXT PRIMARY KEY NOT NULL REFERENCES conversations(id),
+      model_id TEXT
     )${strict};
     CREATE INDEX IF NOT EXISTS question_turns_conversation ON question_turns(conversation_id);
     CREATE TABLE IF NOT EXISTS conversation_takeaways (
@@ -53,19 +59,29 @@ export async function createDiscussionRepository(db: SqlDatabase) {
     )${strict};
     CREATE INDEX IF NOT EXISTS takeaways_conversation ON conversation_takeaways(conversation_id);
   `);
-  const turnColumns = 'id, conversation_id AS "conversationId", source_id AS "sourceId", question, status, attempt, answer, failure';
+  if (db.dialect === "postgres") {
+    await db.exec("ALTER TABLE question_turns ADD COLUMN IF NOT EXISTS model_id TEXT");
+  } else if (!(await db.statement("PRAGMA table_info(question_turns)").all()).some((column) => column.name === "model_id")) {
+    await db.exec("ALTER TABLE question_turns ADD COLUMN model_id TEXT");
+  }
+  const readModel = db.statement('SELECT model_id AS "modelId" FROM conversation_models WHERE conversation_id = ?');
+  const writeModel = db.statement(`
+    INSERT INTO conversation_models (conversation_id, model_id) VALUES (?, ?)
+    ON CONFLICT (conversation_id) DO UPDATE SET model_id = excluded.model_id
+  `);
+  const turnColumns = 'id, conversation_id AS "conversationId", source_id AS "sourceId", model_id AS "modelId", question, status, attempt, answer, failure';
   const listTurns = db.statement(`SELECT ${turnColumns} FROM question_turns WHERE conversation_id = ? ORDER BY ${db.orderColumn}`);
   const findTurn = db.statement(`SELECT ${turnColumns} FROM question_turns WHERE conversation_id = ? AND id = ?`);
   const insertTurn = db.statement(`
-    INSERT INTO question_turns(id, conversation_id, source_id, question, status, attempt, deadline)
-    VALUES (?, ?, ?, ?, 'pending', 1, ?) ON CONFLICT(id) DO NOTHING RETURNING ${turnColumns}
+    INSERT INTO question_turns(id, conversation_id, source_id, question, model_id, status, attempt, deadline)
+    VALUES (?, ?, ?, ?, ?, 'pending', 1, ?) ON CONFLICT(id) DO NOTHING RETURNING ${turnColumns}
   `);
   const expireTurns = db.statement(`
     UPDATE question_turns SET status = 'failed', failure = 'timeout'
     WHERE conversation_id = ? AND status = 'pending' AND deadline <= ?
   `);
   const retryTurn = db.statement(`
-    UPDATE question_turns SET status = 'pending', failure = NULL, attempt = attempt + 1, deadline = ?
+    UPDATE question_turns SET status = 'pending', failure = NULL, attempt = attempt + 1, deadline = ?, model_id = COALESCE(model_id, ?)
     WHERE conversation_id = ? AND id = ? AND attempt = ? AND status = 'failed' RETURNING ${turnColumns}
   `);
   const finishTurn = db.statement(`
@@ -92,17 +108,23 @@ export async function createDiscussionRepository(db: SqlDatabase) {
   }
 
   return {
+    async conversationModel(conversationId: string) {
+      return z.string().nullable().parse((await readModel.get(conversationId))?.modelId ?? null);
+    },
+    async setConversationModel(conversationId: string, id: string | null) {
+      await writeModel.run(conversationId, id);
+    },
     async listTurns(conversationId: string) {
       await expireTurns.run(conversationId, Date.now());
       return (await listTurns.all(conversationId)).map((row) => turnSchema.parse(row));
     },
     findTurn: async (conversationId: string, id: string) => optionalTurn(await findTurn.get(conversationId, id)),
     async startTurn(input: TurnInput, deadline: number) {
-      return optionalTurn(await insertTurn.get(input.id, input.conversationId, input.sourceId, input.question, deadline));
+      return optionalTurn(await insertTurn.get(input.id, input.conversationId, input.sourceId, input.question, input.modelId ?? null, deadline));
     },
-    async retryTurn(conversationId: string, id: string, attempt: number, deadline: number) {
+    async retryTurn(conversationId: string, id: string, attempt: number, deadline: number, modelId: string | null = null) {
       await expireTurns.run(conversationId, Date.now());
-      return optionalTurn(await retryTurn.get(deadline, conversationId, id, attempt));
+      return optionalTurn(await retryTurn.get(deadline, modelId, conversationId, id, attempt));
     },
     async finishTurn(turn: Turn, outcome: Answer | ItsFailure) {
       const failure = typeof outcome === "string" ? outcome : null;
