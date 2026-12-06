@@ -25,7 +25,7 @@ const configSchema = z.object({
   LAB_TURBOPUFFER_NAMESPACE: z.string().regex(/^[A-Za-z0-9_.-]{1,80}$/).optional(),
   LAB_PUBLIC_ORIGIN: httpsOrigin.optional(),
   LAB_OCR_RENDERER_ORIGIN: httpsOrigin.optional(),
-  LAB_OCR_RENDERER_SECRET: z.string().min(32).max(256).optional(),
+  OCR_RENDER_SECRET: z.string().min(32).max(256).optional(),
   LAB_DATABASE: z.enum(["sqlite", "postgres"]).default("sqlite"),
   LAB_POSTGRES_URL: z.string().min(1).optional(),
   LAB_BLOBS: z.enum(["filesystem", "s3"]).default("filesystem"),
@@ -100,8 +100,8 @@ export function parseServerConfig(env: Record<string, string | undefined>, mode:
   if (ocrMode !== "off" && !embeddingApiKey) {
     throw new Error("Gateway OCR requires AI_GATEWAY_API_KEY or AI_API.");
   }
-  if (ocrMode === "remote" && (!values.LAB_OCR_RENDERER_ORIGIN || !values.LAB_OCR_RENDERER_SECRET)) {
-    throw new Error("Remote OCR requires LAB_OCR_RENDERER_ORIGIN and LAB_OCR_RENDERER_SECRET.");
+  if (ocrMode === "remote" && (!values.LAB_OCR_RENDERER_ORIGIN || !values.OCR_RENDER_SECRET)) {
+    throw new Error("Remote OCR requires LAB_OCR_RENDERER_ORIGIN and OCR_RENDER_SECRET.");
   }
   if (values.LAB_PUBLIC_ORIGIN && ocrMode === "gateway") {
     throw new Error("Hosted workspaces must use remote OCR or disable OCR.");
@@ -112,7 +112,7 @@ export function parseServerConfig(env: Record<string, string | undefined>, mode:
     databasePath,
     ocr: {
       mode: backend === "fixture" ? "fixture" as const : ocrMode, apiKey: embeddingApiKey,
-      rendererOrigin: values.LAB_OCR_RENDERER_ORIGIN, rendererSecret: values.LAB_OCR_RENDERER_SECRET,
+      rendererOrigin: values.LAB_OCR_RENDERER_ORIGIN, rendererSecret: values.OCR_RENDER_SECRET,
     },
     rag: {
       backend, embeddingApiKey, embeddingModel: values.LAB_EMBEDDING_MODEL, dimensions: values.LAB_EMBEDDING_DIMENSIONS,

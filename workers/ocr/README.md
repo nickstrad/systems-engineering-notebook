@@ -34,7 +34,7 @@ The render endpoint remains closed until the secret is configured. Give the serv
 ```dotenv
 LAB_OCR_MODE=remote
 LAB_OCR_RENDERER_ORIGIN=https://learning-platform-ocr.<your-workers-subdomain>.workers.dev
-LAB_OCR_RENDERER_SECRET=<same-value-as-OCR_RENDER_SECRET>
+OCR_RENDER_SECRET=<same-value-as-in-cloudflare>
 ```
 
 The server submits the original PDF and one physical page number per render. Cloudflare receives the complete bounded PDF on each request. AI Gateway receives only the selected JPEGs. The renderer accepts PDFs up to 2 MiB and up to three simultaneous renders. It keeps no private files after a request completes.

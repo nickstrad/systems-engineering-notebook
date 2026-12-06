@@ -35,3 +35,16 @@ test("remote OCR sends only PDF bytes to the configured renderer and rejects inv
     new Response("not an image", { headers: { "Content-Type": "image/jpeg" } }));
   await assert.rejects(invalid(pdf, 9), /invalid JPEG/);
 });
+
+
+test("remote OCR reads the same secret name as the Cloudflare renderer", () => {
+  const secret = "fixture-only-renderer-secret-0123456789";
+  const env = {
+    LAB_OCR_MODE: "remote",
+    LAB_OCR_RENDERER_ORIGIN: "https://worker.example",
+    AI_GATEWAY_API_KEY: "fixture-key",
+  };
+  assert.throws(() => parseServerConfig(env, "production", "."), /OCR_RENDER_SECRET/);
+  const config = parseServerConfig({ ...env, OCR_RENDER_SECRET: secret }, "production", ".");
+  assert.equal(config.ocr.rendererSecret, secret);
+});
