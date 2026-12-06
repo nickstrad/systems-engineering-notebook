@@ -5,12 +5,13 @@ SQLITE_PORT ?= 5173
 MODEL_MODE ?= fixture
 DOCKER_ENV_FILE ?= .env.docker.local
 COMPOSE_PROJECT ?= systems-engineering-lab
+RAG_PROD_ENV_FILE ?= .env.vercel.production.local
 
 compose = docker compose --env-file "$(DOCKER_ENV_FILE)" -p "$(COMPOSE_PROJECT)"
 
 .PHONY: help install browsers auth-secret dev dev-docker dev-gateway owner-sqlite owner-docker owner-prod \
         services-up services-down services-status services-logs build typecheck test \
-        test-e2e test-docker test-pgvector check seed-archive kb-reindex \
+        test-e2e test-docker test-pgvector check seed-archive rag-seed-prod kb-reindex \
         ocr-install ocr-login ocr-whoami ocr-deploy ocr-secret
 
 help: ## List available commands
@@ -93,6 +94,9 @@ check: build test test-e2e ## Run the build, unit tests, and SQLite browser suit
 
 seed-archive: services-up ## Import the archived notebook into the Docker workspace
 	node --env-file="$(DOCKER_ENV_FILE)" --experimental-strip-types server/seed-archive.ts
+
+rag-seed-prod: ## Import and index the archive using RAG_PROD_ENV_FILE
+	node --env-file="$(RAG_PROD_ENV_FILE)" --experimental-strip-types server/rag-admin.ts seed-archive --production
 
 kb-reindex: ## Refresh the local knowledge index
 	kb reindex --all

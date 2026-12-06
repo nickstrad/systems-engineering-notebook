@@ -30,6 +30,7 @@ Use Node.js 22.13+ or 24+. Run `make` to list the local commands.
 | `make test-docker` | Verify the Docker-backed app with disposable services and canned answers. |
 | `make services-status` | Check the persistent local Docker services. |
 | `make seed-archive` | Import the archived notebook into the Docker workspace Library. |
+| `make rag-seed-prod` | Import the archive and index it in the hosted Library using a complete production env file. |
 | `make kb-reindex` | Refresh the knowledge index. |
 
 The Docker targets default to `.env.docker.local` and the `systems-engineering-lab` Compose project. Use `DOCKER_ENV_FILE=.env.development.local` if the Docker settings below are in that file. Use `PORT=5182` or `SQLITE_PORT=5174` to change the app port. Stop the current app server before switching modes in the same checkout. For first-time owner setup, `make owner-sqlite` and `make owner-docker` use the same credentials described below.
@@ -131,6 +132,21 @@ Run `npm run test:docker` with Docker and Playwright Chromium installed. It uses
 ## Notebook archive
 
 Run `make seed-archive` to import a read-only snapshot of the reading catalogs, queue order, notes and other archived documents into the local PostgreSQL workspace. Open **Library** after signing in. Re-running the seed verifies the existing snapshot without changing it. This import keeps the original metadata and stores reading references rather than fetching source files.
+
+### Searchable archive and RAG maintenance
+
+`npm run rag -- seed-archive --dry-run` previews the import without connecting to any services. The actual seed preserves the browseable archive and indexes catalog records, reading queues, and the notebook documents already in the repository. Catalog entries describe and link to the original readings. Upload full-text files or add a public article URL separately.
+
+The CLI uses the same Library ingestion path as the app. It stores original bytes in S3-compatible storage, records passages and cached embeddings in PostgreSQL, and sends only chunk IDs and vectors to turbopuffer. Rerunning the seed skips ready entries and retries incomplete ones without duplicating readings. With the same environment as the app, use:
+
+```bash
+npm run rag -- add --title "Design notes" --file ./design-notes.md
+npm run rag -- add --title "System design overview" --url https://slatedb.io/docs/design/overview/
+npm run rag -- status
+npm run rag -- reindex
+```
+
+For the hosted Library, add `--production` and pass the hosted environment. `make rag-seed-prod` reads `.env.vercel.production.local` by default. Vercel's env pull omits sensitive values, so use a complete ignored env file or run the same CLI in Vercel with the configured production secrets. Keep the namespace, region, embedding model and dimensions identical to the app.
 
 The archive preserves the reading catalogs and queues, notes, engineering guidance, templates, design tutorials, and the old Vite reader with its original directory relationships. To build the archived reader locally:
 

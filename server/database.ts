@@ -65,6 +65,24 @@ export function postgresConnection(url: string): DatabaseConnection & { dialect:
   return { dialect: "postgres", native, sql: postgresSql(native), close: () => native.end() };
 }
 
+export async function withWorkspaceInitialization<T>(connection: DatabaseConnection, initialize: () => Promise<T>) {
+  if (connection.dialect === "sqlite") return initialize();
+  // The web functions and maintenance CLI may start against the same database.
+  const lock = await connection.native.connect();
+  try {
+    await lock.query("BEGIN");
+    await lock.query("SELECT pg_advisory_xact_lock($1)", [71104217]);
+    const result = await initialize();
+    await lock.query("COMMIT");
+    return result;
+  } catch (error) {
+    await lock.query("ROLLBACK");
+    throw error;
+  } finally {
+    lock.release();
+  }
+}
+
 export function tableSyntax(db: SqlDatabase) {
   return db.dialect === "sqlite"
     ? { strict: " STRICT", insertionOrder: "" }

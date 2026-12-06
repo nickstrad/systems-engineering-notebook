@@ -32,6 +32,8 @@ Source of truth for decisions, slice acceptance, and review status. The [deliver
 | 2026-12-05 | Added make owner-prod for interactive TypeScript provisioning against an explicit SSL Neon URL. A synthetic terminal check confirmed the URL and password stay hidden. Existing owner-auth tests passed against disposable SQLite. |
 | 2026-12-05 | Added a server-side owner check before rendering the workspace and a dedicated sign-in page. Conversations is the landing view. Production navigation shows Conversations and Library, with investigations reachable through their conversations. |
 | 2026-12-06 | Added signed-in Engineering Items and Lab indexes backed by saved investigations. Applied Astra’s UX review of title wrapping, objective previews, Lab empty states, and reported versus illustrative runs. The full Playwright suite passed, including navigation from Lab to saved briefs and evidence at phone through desktop widths. |
+| 2026-12-06 | Added an archive and RAG maintenance CLI that shares the Library ingestion and index setup with the web app. The dry run found 163 searchable entries, including catalog metadata, notebook documents, and the ordered reading queues. |
+| 2026-12-06 | Ran the archive seed in a staged Vercel production build using the existing Neon, R2, Gateway, and turbopuffer settings. All 163 archive entries became ready, and a separate status command reported all 164 Library readings indexed on the configured backend. The production environment pull excluded sensitive values. |
 
 ## 1. Goal
 

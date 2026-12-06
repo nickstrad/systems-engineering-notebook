@@ -42,6 +42,8 @@ Run `make dev-gateway` for the persistent Docker workspace with gateway answers 
 
 `make seed-archive` loads the archived notebook into the persistent PostgreSQL workspace. The seed validates unique catalog IDs and ordered queue references, preserves original record fields and document text, and accepts an exact replay without adding another snapshot. The seeded data is read-only in the authenticated Library. The seed stores reading references and archived notebook files locally.
 
+The RAG CLI also indexes the archive through the shared Library service. It reuses the same embedding space and backend-specific readiness marker as the UI. A retry can reuse the SQL embeddings after a failed vector upsert. Catalog entries contain saved metadata and links, so full text requires a separate article or file import.
+
 ## Conversation models and web search
 
 The public Gateway catalog supplies canonical IDs and current base token rates. The chatbox offers a short list of suggested models and an advanced search across eligible text and tool-capable models. Selection is persisted per conversation and checked at send time. A retry keeps the original turn’s model.

@@ -1,5 +1,5 @@
 import { loadServerEnvironment, parseServerConfig, workspaceTestMode } from "./config.ts";
-import { postgresConnection, sqliteConnection } from "./database.ts";
+import { postgresConnection, sqliteConnection, withWorkspaceInitialization } from "./database.ts";
 import { createConversationRepository } from "./conversations.ts";
 import { createDiscussionRepository } from "./discussions.ts";
 import { createDiscussionService } from "./discussion-service.ts";
@@ -10,11 +10,9 @@ import { createAnswerModel } from "./model.ts";
 import { createWorkspaceAuth, ensureTestOwner, readAuthSecret, readOwnerCredentials } from "./owner-auth.ts";
 import { localByteBlobs, textReadingBlobs } from "./readings.ts";
 import { s3ReadingBlobs } from "./s3-readings.ts";
-import { digest } from "./rag/chunk.ts";
-import { fixtureRag, gatewayEmbedder, pgvectorIndex, turbopufferIndex } from "./rag/index.ts";
 import { createOcrLibrary, createGatewayOcrRunner, fixtureOcrRunner } from "./rag/ocr-library.ts";
 import { createRemotePageRenderer } from "./rag/remote-ocr.ts";
-import { createRagLibrary } from "./rag/library.ts";
+import { openConfiguredRag } from "./rag/configured.ts";
 
 async function openWorkspace() {
   const root = process.cwd();
@@ -34,15 +32,7 @@ async function openWorkspace() {
     const ownerAuth = await createWorkspaceAuth(connection, secret, test, env.publicOrigin);
     if (test) await ensureTestOwner(connection, readOwnerCredentials(vars, mode));
     const blobs = s3?.bytes ?? localByteBlobs(env.blobRoot);
-    const { backend, embeddingApiKey, embeddingModel, dimensions, turbopuffer } = env.rag;
-    const fixture = backend === "fixture" ? fixtureRag() : undefined;
-    const embedder = fixture?.embedder ?? (backend !== "off" && embeddingApiKey
-      ? gatewayEmbedder(embeddingApiKey, embeddingModel, dimensions) : undefined);
-    const index = fixture?.index ?? (backend === "pgvector" && embedder ? pgvectorIndex(connection.sql, embedder.space)
-      : backend === "turbopuffer" && embedder && turbopuffer.apiKey && turbopuffer.namespace
-        ? turbopufferIndex(turbopuffer.region, `${turbopuffer.namespace}-${digest(embedder.space).slice(0, 12)}`, turbopuffer.apiKey)
-        : undefined);
-    const rag = await createRagLibrary(connection.sql, blobs, embedder, index);
+    const rag = await openConfiguredRag(connection.sql, blobs, env.rag);
     const remote = env.ocr.mode === "remote" && env.ocr.rendererOrigin && env.ocr.rendererSecret
       ? createRemotePageRenderer(env.ocr.rendererOrigin, env.ocr.rendererSecret) : undefined;
     const ocrRunner = env.ocr.mode === "fixture" ? fixtureOcrRunner
@@ -55,21 +45,7 @@ async function openWorkspace() {
     return { ownerAuth, repository, discussion, investigations, archiveLibrary, rag, ocr };
   }
   try {
-    if (connection.dialect === "sqlite") return await initialize();
-    // Vercel may start the auth and tRPC routes in separate instances.
-    const lock = await connection.native.connect();
-    try {
-      await lock.query("BEGIN");
-      await lock.query("SELECT pg_advisory_xact_lock($1)", [71104217]);
-      const services = await initialize();
-      await lock.query("COMMIT");
-      return services;
-    } catch (error) {
-      await lock.query("ROLLBACK");
-      throw error;
-    } finally {
-      lock.release();
-    }
+    return await withWorkspaceInitialization(connection, initialize);
   } catch (error) {
     s3?.close();
     await connection.close();

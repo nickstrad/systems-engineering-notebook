@@ -12,6 +12,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:e2e": "node --experimental-strip-types tests/run-e2e.ts",
     "owner:provision": "node --experimental-strip-types server/provision-owner.ts",
+    "rag": "node --experimental-strip-types server/rag-admin.ts",
     "ocr:pdf": "node --experimental-strip-types scripts/ocr-pdf.ts",
     "test:docker": "node --experimental-strip-types tests/docker-smoke.ts",
     "start": "next start --hostname 127.0.0.1"
