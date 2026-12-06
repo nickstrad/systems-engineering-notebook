@@ -9,3 +9,8 @@ node_modules/
 /.data/
 /playwright-report/
 /test-results/
+
+/.next/
+/next-env.d.ts
+*.tsbuildinfo
+/.next-docker-smoke/

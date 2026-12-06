@@ -4,7 +4,7 @@ import { conversationId, conversationTitle, type ConversationRepository } from "
 
 import type { RagLibrary } from "./rag/library.ts";
 import { ocrApproval, ocrId, ocrSelection, type OcrLibrary } from "./rag/ocr-library.ts";
-import { ScannedPdf, sourceInput } from "./rag/input.ts";
+import { isScannedPdf, sourceInput } from "./rag/input.ts";
 import type { ArchiveLibrary } from "./archive-library.ts";
 import type { DiscussionService } from "./discussion-service.ts";
 import { investigationCommand, itemInput } from "./investigation.ts";
@@ -46,7 +46,7 @@ export const appRouter = trpc.router({
       try {
         return await ctx.rag.add(input);
       } catch (error) {
-        if (!(error instanceof ScannedPdf)) throw error;
+        if (!isScannedPdf(error)) throw error;
         const job = await ctx.ocr.stage(input, error);
         return job.sourceId ? ctx.rag.reindex(job.sourceId) : { status: "needs-ocr" as const, job };
       }

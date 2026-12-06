@@ -4,7 +4,6 @@ import { Heading } from "../prototype/ui";
 import { sessionLostEvent, WorkspaceProvider } from "./api";
 
 const auth = createAuthClient({
-  baseURL: window.location.origin,
   sessionOptions: { refetchOnWindowFocus: true, refetchInterval: 60 },
   fetchOptions: { cache: "no-store" },
 });

@@ -2,14 +2,30 @@ import { dirname, resolve } from "node:path";
 import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
 
+export function workspaceTestMode() {
+  return process.env.NODE_ENV === "development" && process.env.VERCEL !== "1" && process.env.LAB_TEST_MODE === "1";
+}
+
+const httpsOrigin = z.url({ protocol: /^https$/ }).refine((value) => {
+  try {
+    const url = new URL(value);
+    return url.pathname === "/" && !url.username && !url.password && !url.search && !url.hash;
+  } catch {
+    return false;
+  }
+});
+
 const configSchema = z.object({
   LAB_RAG_BACKEND: z.enum(["off", "pgvector", "turbopuffer", "fixture"]).optional(),
-  LAB_OCR_MODE: z.enum(["off", "gateway"]).optional(),
+  LAB_OCR_MODE: z.enum(["off", "gateway", "remote"]).optional(),
   LAB_EMBEDDING_MODEL: z.string().trim().min(1).default("openai/text-embedding-3-small"),
   LAB_EMBEDDING_DIMENSIONS: z.coerce.number().int().min(1).max(2048).default(1536),
   TURBOPUFFER_API_KEY: z.string().trim().optional(),
   LAB_TURBOPUFFER_REGION: z.string().regex(/^[a-z0-9-]+$/).default("gcp-us-central1"),
   LAB_TURBOPUFFER_NAMESPACE: z.string().regex(/^[A-Za-z0-9_.-]{1,80}$/).optional(),
+  LAB_PUBLIC_ORIGIN: httpsOrigin.optional(),
+  LAB_OCR_RENDERER_ORIGIN: httpsOrigin.optional(),
+  LAB_OCR_RENDERER_SECRET: z.string().min(32).max(256).optional(),
   LAB_DATABASE: z.enum(["sqlite", "postgres"]).default("sqlite"),
   LAB_POSTGRES_URL: z.string().min(1).optional(),
   LAB_BLOBS: z.enum(["filesystem", "s3"]).default("filesystem"),
@@ -28,7 +44,7 @@ const configSchema = z.object({
   AI_API: z.string().trim().optional(),
 });
 
-export function parseServerConfig(env: NodeJS.ProcessEnv, mode: string, root: string) {
+export function parseServerConfig(env: Record<string, string | undefined>, mode: string, root: string) {
   const testEnvironment = {
     LAB_RAG_BACKEND: env.LAB_TEST_RAG === "fixture" ? "fixture" : "off",
     LAB_DB_PATH: env.LAB_TEST_DB_PATH ?? ":memory:",
@@ -81,13 +97,23 @@ export function parseServerConfig(env: NodeJS.ProcessEnv, mode: string, root: st
   }
   if (backend === "fixture" && mode !== "test") throw new Error("Fixture RAG is available in test mode only.");
   const ocrMode = values.LAB_OCR_MODE ?? (mode === "development" && gatewayApiKey ? "gateway" : "off");
-  if (ocrMode === "gateway" && !embeddingApiKey) {
+  if (ocrMode !== "off" && !embeddingApiKey) {
     throw new Error("Gateway OCR requires AI_GATEWAY_API_KEY or AI_API.");
+  }
+  if (ocrMode === "remote" && (!values.LAB_OCR_RENDERER_ORIGIN || !values.LAB_OCR_RENDERER_SECRET)) {
+    throw new Error("Remote OCR requires LAB_OCR_RENDERER_ORIGIN and LAB_OCR_RENDERER_SECRET.");
+  }
+  if (values.LAB_PUBLIC_ORIGIN && ocrMode === "gateway") {
+    throw new Error("Hosted workspaces must use remote OCR or disable OCR.");
   }
   const databasePath = values.LAB_DB_PATH === ":memory:" ? ":memory:" : resolve(root, values.LAB_DB_PATH);
   return {
+    publicOrigin: values.LAB_PUBLIC_ORIGIN ? new URL(values.LAB_PUBLIC_ORIGIN).origin : undefined,
     databasePath,
-    ocr: { mode: backend === "fixture" ? "fixture" as const : ocrMode, apiKey: embeddingApiKey },
+    ocr: {
+      mode: backend === "fixture" ? "fixture" as const : ocrMode, apiKey: embeddingApiKey,
+      rendererOrigin: values.LAB_OCR_RENDERER_ORIGIN, rendererSecret: values.LAB_OCR_RENDERER_SECRET,
+    },
     rag: {
       backend, embeddingApiKey, embeddingModel: values.LAB_EMBEDDING_MODEL, dimensions: values.LAB_EMBEDDING_DIMENSIONS,
       turbopuffer: {

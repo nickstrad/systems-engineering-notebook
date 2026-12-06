@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, type ReactNode } from "react";
 import { Design, Properties, Proposal } from "./prototype/Design";
 import { BriefEditor, Build, EvidenceImport, LabIndex, ProjectLink, Run } from "./prototype/Lab";

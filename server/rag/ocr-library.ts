@@ -25,17 +25,20 @@ export const ocrApproval = z.object({ id: ocrId, pages: z.array(z.object({
 type OcrRunner = (bytes: Buffer, pages: number[], checkpoint: (attempt: PageAttempt) => Promise<void>) => Promise<unknown>;
 type Progress = { page: number; text: string | null; status: "pending" | "running" | "failed" | "ready" };
 
-export function createGatewayOcrRunner(key: string): OcrRunner {
+export function createGatewayOcrRunner(key: string, remote?: (bytes: Buffer, page: number) => Promise<Uint8Array>): OcrRunner {
   const transcribe = gatewayTranscriber(key, defaultOcrModel);
+  const runPages = (pages: number[], render: (page: number) => Promise<Uint8Array>, checkpoint: (attempt: PageAttempt) => Promise<void>) =>
+    transcribePages(pages, batchSize, async (page) => {
+      const image = await render(page);
+      return ocrPageResult.parse({ page, ...await transcribe(image, page) });
+    }, checkpoint);
   return async (bytes, pages, checkpoint) => {
+    if (remote) return runPages(pages, (page) => remote(bytes, page), checkpoint);
     const directory = await mkdtemp(join(tmpdir(), "lab-ocr-"));
     try {
       const filename = join(directory, "source.pdf");
       await writeFile(filename, bytes, { flag: "wx", mode: 0o600 });
-      return await transcribePages(pages, batchSize, async (page) => {
-        const image = await renderPdfPage(filename, page, 2400);
-        return ocrPageResult.parse({ page, ...await transcribe(image, page) });
-      }, checkpoint);
+      return await runPages(pages, (page) => renderPdfPage(filename, page, 2400), checkpoint);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
@@ -46,7 +49,7 @@ export const fixtureOcrRunner: OcrRunner = (_bytes, pages, checkpoint) => transc
   page, text: `Fixture transcription for physical page ${page}.`,
 }), checkpoint);
 
-export async function createOcrLibrary(db: SqlDatabase, blobs: ByteBlobs, rag: RagLibrary, runOcr?: OcrRunner) {
+export async function createOcrLibrary(db: SqlDatabase, blobs: ByteBlobs, rag: RagLibrary, runOcr?: OcrRunner, remote = false) {
   await db.exec(`
     CREATE TABLE IF NOT EXISTS rag_ocr_jobs (
       id TEXT PRIMARY KEY, digest TEXT NOT NULL, title TEXT NOT NULL, url TEXT, filename TEXT,
@@ -193,7 +196,7 @@ export async function createOcrLibrary(db: SqlDatabase, blobs: ByteBlobs, rag: R
     stage, select, batch, approve,
     async list() {
       const rows = await db.statement("SELECT * FROM rag_ocr_jobs WHERE source_id IS NULL ORDER BY title, id").all();
-      return { enabled: Boolean(runOcr), maxRange, jobs: await Promise.all(rows.map(describe)) };
+      return { enabled: Boolean(runOcr), remote, maxRange, jobs: await Promise.all(rows.map(describe)) };
     },
     async resumeApproval(id: string) {
       const row = await requireJob(id);

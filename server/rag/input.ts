@@ -80,6 +80,7 @@ async function fetchArticle(value: string) {
 }
 
 export class ScannedPdf extends Error {
+  readonly code = "LAB_SCAN_NEEDS_OCR";
   readonly bytes: Buffer;
   readonly url: string | null;
   readonly pages: number;
@@ -90,6 +91,11 @@ export class ScannedPdf extends Error {
     this.url = url;
     this.pages = pages;
   }
+}
+
+export function isScannedPdf(error: unknown): error is ScannedPdf {
+  return typeof error === "object" && error !== null && "code" in error &&
+    error.code === "LAB_SCAN_NEEDS_OCR" && "bytes" in error && Buffer.isBuffer(error.bytes);
 }
 
 export async function readSource(input: SourceInput, download = fetchArticle) {

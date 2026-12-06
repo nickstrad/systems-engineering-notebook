@@ -8,9 +8,10 @@ export default defineConfig({
   testDir: "./tests/e2e",
   use: { baseURL: url },
   webServer: {
-    command: "npm run dev -- --mode test --port 4713 --strictPort",
+    command: "npm run dev -- --port 4713",
     url,
     env: {
+      LAB_TEST_MODE: "1",
       LAB_TEST_RAG: "fixture",
       LAB_TEST_DATABASE: "sqlite",
       LAB_TEST_BLOBS: "filesystem",

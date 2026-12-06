@@ -86,8 +86,8 @@ function useOcrJob(job: Job, onPublished: (result: Published) => void) {
   return { busy, error, edits, setEdits, transcribe, submitRange, publish };
 }
 
-function OcrJobView({ job, enabled, maxRange, state }: {
-  job: Job; enabled: boolean; maxRange: number; state: ReturnType<typeof useOcrJob>;
+function OcrJobView({ job, enabled, remote, maxRange, state }: {
+  job: Job; enabled: boolean; remote: boolean; maxRange: number; state: ReturnType<typeof useOcrJob>;
 }) {
   const { busy, error, edits, setEdits, transcribe, submitRange, publish } = state;
   const readyCount = job.progress.filter(({ status }) => status === "ready").length;
@@ -100,6 +100,7 @@ function OcrJobView({ job, enabled, maxRange, state }: {
     {error && <p role="alert">{error}</p>}
     {job.approvalPending ? <button disabled={busy} onClick={() => void publish()}>Finish saving approved transcript</button>
       : enabled ? <>
+        {remote && <p>Cloudflare receives the original PDF to render the pages you select.</p>}
         <p>AI Gateway receives the page images you select. Review the transcription before adding it to chat search.</p>
         <div className="actions">
           <button disabled={busy} onClick={() => void transcribe({ first: 1, last: previewPages })}>
@@ -133,8 +134,8 @@ function OcrJobView({ job, enabled, maxRange, state }: {
   </section>;
 }
 
-function OcrJobCard({ job, enabled, maxRange, onPublished }: { job: Job; enabled: boolean; maxRange: number; onPublished: (result: Published) => void }) {
-  return <OcrJobView job={job} enabled={enabled} maxRange={maxRange} state={useOcrJob(job, onPublished)} />;
+function OcrJobCard({ job, enabled, remote, maxRange, onPublished }: { job: Job; enabled: boolean; remote: boolean; maxRange: number; onPublished: (result: Published) => void }) {
+  return <OcrJobView job={job} enabled={enabled} remote={remote} maxRange={maxRange} state={useOcrJob(job, onPublished)} />;
 }
 
 export function OcrReadings() {
@@ -143,12 +144,12 @@ export function OcrReadings() {
   const ocr = useQuery(trpc.rag.ocr.list.queryOptions(undefined, { refetchInterval: (query) => query.state.data?.jobs.some((job) => job.progress.some(({ status }) => status === "running")) ? 1500 : false }));
   if (ocr.isError) return <p role="alert">Couldn’t load PDF transcriptions. <button onClick={() => void ocr.refetch()}>Try again</button></p>;
   if (!ocr.data || (!ocr.data.jobs.length && !published)) return null;
-  const { enabled, maxRange, jobs } = ocr.data;
+  const { enabled, remote, maxRange, jobs } = ocr.data;
   return <div className="ocr-readings">
     <h3>PDF transcription</h3>
     {published && (published.status === "ready" ? <p role="status">{published.source.title} is ready to search.</p>
       : published.status === "saved" ? <p role="status">{published.source.title} was saved to the Library.</p>
       : <p role="alert">{published.source.title} was saved, but indexing failed. Select Index reading to retry.</p>)}
-    {jobs.map((job) => <OcrJobCard key={job.id} job={job} enabled={enabled} maxRange={maxRange} onPublished={setPublished} />)}
+    {jobs.map((job) => <OcrJobCard key={job.id} job={job} enabled={enabled} remote={remote} maxRange={maxRange} onPublished={setPublished} />)}
   </div>;
 }

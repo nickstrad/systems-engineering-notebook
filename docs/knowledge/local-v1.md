@@ -55,3 +55,9 @@ The OCR experiment sends one page image per request with bounded concurrency. It
 Local Docker with Gateway answers defaults to the PostgreSQL 18 Alpine image with pgvector. Production-mode configuration selects turbopuffer when the Gateway key, turbopuffer key and namespace are present. Explicit `LAB_RAG_BACKEND` overrides either choice. The Alpine test container passed exact-cosine retrieval. A live turbopuffer test verified ranking for two synthetic vectors in a disposable namespace.
 
 The Library keeps image-only PDFs as private drafts. A confirmed range runs in batches of up to three page images, with a durable lease and per-page checkpoints. Approval saves corrections and creates a page-cited Library source. Local Gateway mode uses Poppler from the app host. Production OCR stays off by default pending a worker with Poppler. [Library setup](../../README.md#searchable-readings)
+
+## Hosted workspace and OCR renderer
+
+Next.js App Router handlers serve Better Auth and tRPC. The hosted workspace requires one explicit HTTPS origin and PostgreSQL/private S3-compatible storage. Local starts allow loopback and keep the existing SQLite/PostgreSQL and filesystem/SeaweedFS choices. The existing client views and hash links carry forward. A PostgreSQL transaction advisory lock serializes initial setup across separate function instances.
+
+The hosted OCR adapter delegates PDF-to-JPEG rendering to a separately deployable Cloudflare Worker and Container. Neon keeps the application's existing page leases and checkpoint semantics. The renderer receives bounded original PDF bytes over authenticated HTTPS and the Gateway receives just the selected page images. Production OCR is disabled until remote OCR settings are present. [Deployment guide](../../README.md#vercel-deployment) · [Renderer](../../workers/ocr/README.md)

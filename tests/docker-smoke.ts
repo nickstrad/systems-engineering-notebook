@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import { chromium, expect, type APIRequestContext } from "@playwright/test";
-import { createServer } from "vite";
+import { createServer } from "node:net";
+import { once } from "node:events";
 import { signInOwner, testOwner } from "./e2e/support/owner.ts";
 
 const project = `lab-r4-smoke-${process.pid}`;
@@ -50,13 +51,38 @@ async function startServices() {
   throw new Error("SeaweedFS did not start listening on its S3 port");
 }
 
-async function startApp(port = 0) {
-  const server = await createServer({ mode: "test", server: { port, strictPort: true } });
+async function startApp(port?: number) {
+  if (port === undefined) {
+    const probe = createServer().listen(0, "127.0.0.1");
+    await once(probe, "listening");
+    const address = probe.address();
+    assert.ok(address && typeof address !== "string");
+    port = address.port;
+    const closed = once(probe, "close");
+    probe.close();
+    await closed;
+  }
+
+  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--webpack", "--hostname", "127.0.0.1", "--port", String(port)], {
+    env: { ...process.env, LAB_TEST_MODE: "1", LAB_NEXT_BUILD_DIR: ".next-docker-smoke" },
+    stdio: "inherit",
+  });
+  const finished = once(child, "exit");
+  async function close() {
+    child.kill();
+    await finished;
+  }
+  const url = `http://127.0.0.1:${port}`;
   try {
-    await server.listen();
-    return server;
+    for (let attempt = 0; attempt < 60; attempt++) {
+      if (child.exitCode !== null) break;
+      const response = await fetch(url, { signal: AbortSignal.timeout(1_000) }).catch(() => undefined);
+      if (response?.ok) return { port, url, close };
+      await setTimeout(500);
+    }
+    throw new Error("The disposable Next.js server did not start.");
   } catch (error) {
-    await server.close();
+    await close();
     throw error;
   }
 }
@@ -81,9 +107,7 @@ let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
   await startServices();
   server = await startApp();
-  const address = server.httpServer?.address();
-  assert.ok(address && typeof address !== "string");
-  const url = `http://127.0.0.1:${address.port}`;
+  const { url, port } = server;
   browser = await chromium.launch();
   const page = await browser.newPage({ baseURL: url });
   await page.goto("/#/local/workspace");
@@ -130,7 +154,7 @@ try {
   server = undefined;
   compose(["down"]);
   await startServices();
-  server = await startApp(address.port);
+  server = await startApp(port);
   await page.goto(citationUrl);
   await expect(page.getByRole("heading", { name: "Docker persistence smoke" })).toBeVisible();
   await expect(page.locator("blockquote")).toHaveText(sourceText);

@@ -79,7 +79,7 @@ test("a reading grounds a retried answer, opens a citation and persists with a t
   await page.getByLabel("Question", { exact: true }).fill(question);
   await page.getByLabel("Reading for this question").selectOption({ label: "Throughput notes" });
   await page.getByRole("button", { name: "Ask question" }).click();
-  await expect(page.getByRole("alert")).toContainText("Your question was saved.");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Your question was saved.");
   await page.reload();
   await expect(page.getByText(question, { exact: true })).toHaveCount(1);
   await page.getByRole("button", { name: "Retry answer" }).click();

@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import type { SqlDatabase } from "../database.ts";
 import type { ByteBlobs, Passage } from "../readings.ts";
 import { chunkerVersion, digest, paragraphChunker, type Chunk, type Chunker, type ReadingBlock } from "./chunk.ts";
-import { readSource, ScannedPdf, type SourceInput } from "./input.ts";
+import { readSource, isScannedPdf, type SourceInput } from "./input.ts";
 import type { Embedder, VectorIndex, VectorRow } from "./index.ts";
 
 type Source = { id: string; title: string; url: string | null; filename: string | null; chunkCount: number };
@@ -145,7 +145,7 @@ export async function createRagLibrary(
     },
     async add(input: SourceInput) {
       const extracted = await loadSource(input).catch((error) => {
-        if (error instanceof ScannedPdf) throw error;
+        if (isScannedPdf(error)) throw error;
         const message = error instanceof Error ? error.message : "Couldn’t open the source.";
         throw new TRPCError({ code: "BAD_REQUEST", message });
       });

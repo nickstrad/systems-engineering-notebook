@@ -28,6 +28,7 @@ Source of truth for decisions, slice acceptance, and review status. The [deliver
 | 2026-12-05 | Pushed the completed local platform through b3bcc53. Astra drafted the separate shared-library RAG plan with pgvector first and a defined turbopuffer comparison. Implementation has not started. |
 | 2026-12-05 | Implemented single-source Library ingestion and default chat retrieval with turbopuffer or pgvector. Astra reviewed the slice, bounded PDF extraction incrementally and improved Library status announcements. Added visible chat fallback when Library retrieval fails. Verified pgvector with a disposable PostgreSQL instance and turbopuffer with a fake transport. Built separate concurrent OCR experiment and matched six known lines across two synthetic image-only pages through AI Gateway. |
 | 2026-12-05 | Astra planned and reviewed the local scan-to-OCR flow. Sol added explicit page-range consent, concurrent page jobs with durable leases and checkpoints, transcript review before indexing, physical-page citations, and environment-based pgvector/turbopuffer defaults. Disposable Alpine pgvector and live synthetic turbopuffer checks passed; Playwright covered the scan-to-citation flow offline. |
+| 2026-12-05 | Migrated the UI, Better Auth and tRPC to Next.js App Router. Astra planned and reviewed the isolated Cloudflare Poppler renderer. Verified the Next.js build, 38 unit tests, 10 offline browser tests, two renderer tests with local Poppler, and a Wrangler image build/dry run. Production Vercel and Cloudflare smoke tests remain on the release checklist. |
 
 ## 1. Goal
 
@@ -37,7 +38,7 @@ Deliver a local V1 for reading, asking questions, practicing systems reasoning a
 
 | ID | Question | Decision | Status |
 | --- | --- | --- | --- |
-| Q1 | Local runtime | Vite/React with tRPC, React Query, explicit SQL, centralized dotenv and Zod config. | Agreed |
+| Q1 | Local runtime | Next.js App Router with React, tRPC, React Query, explicit SQL, centralized dotenv and Zod config. | Agreed |
 | Q2 | Model | Vercel AI SDK gateway. Configurable low-cost default `google/gemini-2.5-flash-lite`. Server accepts `AI_API` or `AI_GATEWAY_API_KEY`. Tests force the canned provider and skip dotenv. | Agreed |
 | Q3 | Durable boundaries | SQLite for offline tests and local fallback. Use replaceable relational and blob adapters. Attempt Docker PostgreSQL and SeaweedFS before claiming parity. | Agreed |
 | Q4 | Access | Better Auth email/password for an explicitly provisioned owner. Public registration is closed. Keep unauthenticated development slices on loopback. | Agreed |
@@ -61,6 +62,14 @@ Deliver a local V1 for reading, asking questions, practicing systems reasoning a
 | Built | R3 owner access | SQLite-backed Better Auth and authenticated offline coverage. |
 | Built | R4 Docker persistence | Astra verified authenticated PostgreSQL, conditional SeaweedFS writes and restart recovery. |
 | Deferred | Hosted deployment, full historical import, streaming and PDF/image extraction | The local V1 uses buffered answers and supports pasted or UTF-8 text and Markdown. |
+
+### V1 release checklist
+
+- Configure the Vercel Next.js project and Production variables for the canonical HTTPS domain.
+- Provision the owner against production Neon and verify sign-in, sign-out and private access on the deployed origin.
+- Smoke-test production Gateway chat, private R2 objects and turbopuffer citations with synthetic content. Load archived reading metadata if wanted.
+- Deploy and verify the standalone Cloudflare renderer before setting `LAB_OCR_MODE=remote`. Verify a cold start, concurrent rendering, retries and a physical page citation.
+- Walk the release flows on iPhone, iPad mini, a 13-inch MacBook and a wide desktop. Decide which large-book and bulk-import limits can stay for the initial release.
 
 ## 9. APIs and contracts
 

@@ -31,7 +31,7 @@ Use Node.js 22.13+ or 24+. Run `make` to list the local commands.
 | `make seed-archive` | Import the archived notebook into the Docker workspace Library. |
 | `make kb-reindex` | Refresh the knowledge index. |
 
-The Docker targets default to `.env.docker.local` and the `systems-engineering-lab` Compose project. Use `DOCKER_ENV_FILE=.env.development.local` if the Docker settings below are in that file. Use `PORT=5182` or `SQLITE_PORT=5174` to change the app port. Stop the current Vite process before switching modes in the same checkout. For first-time owner setup, `make owner-sqlite` and `make owner-docker` use the same credentials described below.
+The Docker targets default to `.env.docker.local` and the `systems-engineering-lab` Compose project. Use `DOCKER_ENV_FILE=.env.development.local` if the Docker settings below are in that file. Use `PORT=5182` or `SQLITE_PORT=5174` to change the app port. Stop the current app server before switching modes in the same checkout. For first-time owner setup, `make owner-sqlite` and `make owner-docker` use the same credentials described below.
 
 See [the sample environment file](.env.example) for the AI Gateway token and owner authentication settings. Put your Gateway token and other app settings in the ignored `.env.local`. Use `AI_GATEWAY_API_KEY` or `AI_API`. Keep local container settings and connection strings in `.env.docker.local`. `make dev-gateway` reads both files.
 
@@ -49,7 +49,13 @@ Open [127.0.0.1:5173](http://127.0.0.1:5173). **Local workspace** stores convers
 
 Brief exports contain the saved brief and its exact accepted design version. The SHA-256 in the export is computed over the UTF-8 bytes of `JSON.stringify(content)`. The demo walkthroughs store their changes in the current browser.
 
-Vite serves the workspace API on loopback during development and local preview. Use `npm run build` for the client bundle and `npm run preview` for the local preview. Provide the same `LAB_AUTH_SECRET` and any custom SQLite or reading paths in the environment when using preview, which reads production-mode configuration files.
+The Next.js App Router serves the UI, tRPC and Better Auth. Use `npm run build` followed by `npm start` for a local production build. Local development and local production builds bind to loopback.
+
+### Vercel deployment
+
+Use the **Next.js** preset and the repository root on `main`. Leave the output directory at its Next.js default. Set `LAB_PUBLIC_ORIGIN=https://www.nickstrad-learning-platform.app` in Vercel's Production environment. The bare domain redirects to this host. The auth and tRPC routes accept the configured origin. Use the production domain when testing authenticated routes.
+
+Provide `LAB_AUTH_SECRET`, the live Gateway settings, `LAB_DATABASE=postgres` with the Neon URL in `LAB_POSTGRES_URL`, and the private R2 settings in the `LAB_S3_*` variables below. Set the turbopuffer values to enable Library retrieval. Provision the owner once by running `npm run owner:provision` with the production Neon settings and temporary owner credentials in a trusted shell. Keep the credentials and server settings out of `NEXT_PUBLIC_*` variables.
 
 Set server configuration in the environment or `.env.local`. `LAB_DB_PATH` overrides the SQLite path. Reading originals use a `readings` directory next to the database unless `LAB_BLOB_ROOT` is set. `LAB_MODEL_MODE` defaults to `fixture`. The gateway configuration accepts `AI_GATEWAY_API_KEY` or `AI_API` and defaults to `google/gemini-2.5-flash-lite` through `LAB_MODEL_ID`. `LAB_MODEL_TIMEOUT_MS`, `LAB_MODEL_MAX_OUTPUT_TOKENS`, and `LAB_MODEL_MAX_INPUT_CHARS` control model limits. Fixture mode answers locally with canned examples. Set `LAB_MODEL_MODE=gateway` to use the chosen Gateway model’s general knowledge and web search when useful. Choose from the top models in the chatbox or open **Advanced** for the searchable live catalog, base token prices, and capabilities. The selected model is saved per conversation and recorded on new turns. The search-enabled step receives the current question only. Recent replies and optional reading excerpts are added separately for the answer. Answers appear after generation completes.
 
@@ -61,7 +67,7 @@ In **Library → Add a searchable reading**, upload a PDF or text/Markdown file,
 
 **Local Docker** selects pgvector when started with `make dev-gateway`. The Docker image extends the existing PostgreSQL 18 Alpine base with pgvector. Keep the existing Compose project and volumes. Plain SQLite development and canned-answer Docker start without a live search backend. Use `LAB_RAG_BACKEND=off` to save readings without indexing them.
 
-**Production mode** selects turbopuffer when the server environment contains the Gateway key and the following settings. For Vercel, put these in the project’s server environment when deploying the workspace API. The current Vite API serves local development and preview.
+**Production mode** selects turbopuffer when the server environment contains the Gateway key and the following settings. For Vercel, put these in the project’s server environment.
 
 ```dotenv
 TURBOPUFFER_API_KEY=<your-turbopuffer-key>
@@ -75,7 +81,7 @@ Set `LAB_RAG_BACKEND=pgvector`, `turbopuffer`, or `off` to override the environm
 
 Upload an image-only PDF in **Library → Add a searchable reading**. In **PDF transcription**, select a two-page preview or confirm a range of up to 20 physical pages. The local server sends up to three selected page images to AI Gateway concurrently and saves completed pages as they finish. Reopen the Library to resume interrupted pages or retry failures. When the range is ready, open **Review transcript**, correct any text, and select **Approve and save transcript**. Approval saves the corrected text and makes it eligible for indexing. Citations retain the physical PDF page numbers.
 
-In-app transcription requires Poppler (`brew install poppler` on macOS) on the machine running the workspace API. It defaults on in local Gateway mode. Use `LAB_OCR_MODE=off` to disable it. Hosted transcription needs a worker with Poppler, so production defaults to off. The CLI supports larger page ranges if a scan exceeds the single-source Library limits.
+In-app transcription requires Poppler (`brew install poppler` on macOS) on the machine running the workspace API. It defaults on in local Gateway mode. Use `LAB_OCR_MODE=off` to disable it. Production defaults to OCR off. To enable it, deploy the [Cloudflare Poppler renderer](workers/ocr/README.md) and set `LAB_OCR_MODE=remote` and its two renderer settings. The CLI supports larger page ranges if a scan exceeds the single-source Library limits.
 
 ### Standalone PDF OCR experiment
 

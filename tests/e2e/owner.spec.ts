@@ -40,7 +40,7 @@ test("phone sign-in returns to the original private route and sign-out removes a
   await page.getByLabel("Owner email").fill(testOwner.email);
   await page.getByLabel("Password", { exact: true }).fill("fixture-only-wrong-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveText("Check the owner email and password and try again.");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Check the owner email and password and try again.");
 
   await signInOwner(page);
   await page.getByLabel("Title").fill("Phone-only private conversation");

@@ -48,39 +48,46 @@ export type Change = (patch: Partial<Session> | ((current: Session) => Partial<S
 
 const storageKey = "systems-lab-prototype-v1";
 
+function loadSession(): Session {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (!saved) return initialSession;
+    const { sourceText, prediction, practiceOpen, ...previous } = JSON.parse(saved) as Partial<Session> & {
+      sourceText?: string;
+      prediction?: string;
+      practiceOpen?: boolean;
+    };
+    return {
+      ...initialSession,
+      recoveredSource: sourceText && sourceText !== initialExcerpt ? sourceText : null,
+      widgets: { "study-practice": { open: practiceOpen, prediction } },
+      ...previous,
+    };
+  } catch {
+    return initialSession;
+  }
+}
+
 export function useSession() {
-  const [session, setSession] = useState<Session>(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (!saved) return initialSession;
-      const { sourceText, prediction, practiceOpen, ...previous } = JSON.parse(saved) as Partial<Session> & {
-        sourceText?: string;
-        prediction?: string;
-        practiceOpen?: boolean;
-      };
-      return {
-        ...initialSession,
-        recoveredSource: sourceText && sourceText !== initialExcerpt ? sourceText : null,
-        widgets: { "study-practice": { open: practiceOpen, prediction } },
-        ...previous,
-      };
-    } catch {
-      return initialSession;
-    }
-  });
-  const [path, setPath] = useState(() => location.hash.slice(1) || "/");
+  const [session, setSession] = useState(initialSession);
+  const [path, setPath] = useState("/");
+  const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
     const onHash = () => setPath(location.hash.slice(1) || "/");
+    setSession(loadSession());
+    onHash();
+    setHydrated(true);
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   useEffect(() => {
+    if (!hydrated) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify(session));
     } catch {
       // The walkthrough remains usable when browser storage is unavailable.
     }
-  }, [session]);
+  }, [session, hydrated]);
   const change: Change = (patch) => {
     setSession((current) => ({
       ...current,

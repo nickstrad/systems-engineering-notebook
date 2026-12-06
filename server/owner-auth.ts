@@ -8,7 +8,7 @@ import { z } from "zod";
 
 const loopbackHosts = ["127.0.0.1", "127.0.0.1:*", "localhost", "localhost:*"];
 
-export function readAuthSecret(env: NodeJS.ProcessEnv, mode: string) {
+export function readAuthSecret(env: Record<string, string | undefined>, mode: string) {
   const secret = mode === "test" ? env.LAB_TEST_AUTH_SECRET : env.LAB_AUTH_SECRET;
   if (!secret || secret.length < 32) {
     throw new Error(`${mode === "test" ? "LAB_TEST_AUTH_SECRET" : "LAB_AUTH_SECRET"} must contain at least 32 characters.`);
@@ -21,14 +21,14 @@ const credentials = z.object({
   password: z.string().min(12).max(128),
 });
 
-export function readOwnerCredentials(env: NodeJS.ProcessEnv, mode: string) {
+export function readOwnerCredentials(env: Record<string, string | undefined>, mode: string) {
   const prefix = mode === "test" ? "LAB_TEST_OWNER_" : "LAB_OWNER_";
   const result = credentials.safeParse({ email: env[`${prefix}EMAIL`], password: env[`${prefix}PASSWORD`] });
   if (!result.success) throw new Error(`Provide ${prefix}EMAIL and a 12–128 character ${prefix}PASSWORD.`);
   return result.data;
 }
 
-export async function createWorkspaceAuth(connection: DatabaseConnection, secret: string, testMode: boolean) {
+export async function createWorkspaceAuth(connection: DatabaseConnection, secret: string, testMode: boolean, publicOrigin?: string) {
   const { sql } = connection;
   await sql.exec(`
     CREATE TABLE IF NOT EXISTS workspace_owner (
@@ -42,13 +42,13 @@ export async function createWorkspaceAuth(connection: DatabaseConnection, secret
     database: connection.native,
     secret,
     basePath: "/api/auth",
-    baseURL: { allowedHosts: loopbackHosts, protocol: "http" },
+    baseURL: publicOrigin ?? { allowedHosts: loopbackHosts, protocol: "http" },
     emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 12 },
     telemetry: { enabled: false },
     advanced: {
       cookiePrefix: testMode ? "engineering-lab-test" : "engineering-lab",
       trustedProxyHeaders: false,
-      useSecureCookies: false,
+      useSecureCookies: Boolean(publicOrigin),
     },
     databaseHooks: {
       session: {

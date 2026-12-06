@@ -26,10 +26,10 @@ auth-secret: ## Print a new secret for LAB_AUTH_SECRET
 	@openssl rand -hex 32
 
 dev: ## Start the SQLite/filesystem workspace on SQLITE_PORT (default 5173)
-	LAB_DATABASE=sqlite LAB_BLOBS=filesystem LAB_MODEL_MODE="$(MODEL_MODE)" npm run dev -- --port "$(SQLITE_PORT)" --strictPort
+	LAB_DATABASE=sqlite LAB_BLOBS=filesystem LAB_MODEL_MODE="$(MODEL_MODE)" npm run dev -- --port "$(SQLITE_PORT)"
 
 dev-docker: services-up ## Start the PostgreSQL/SeaweedFS workspace on PORT (default 5181)
-	LAB_MODEL_MODE="$(MODEL_MODE)" node --env-file="$(DOCKER_ENV_FILE)" node_modules/vite/bin/vite.js --host 127.0.0.1 --port "$(PORT)" --strictPort
+	LAB_MODEL_MODE="$(MODEL_MODE)" node --env-file="$(DOCKER_ENV_FILE)" node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port "$(PORT)"
 
 dev-gateway: MODEL_MODE = gateway
 dev-gateway: dev-docker ## Start the Docker workspace with live AI Gateway answers
