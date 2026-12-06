@@ -8,7 +8,7 @@ COMPOSE_PROJECT ?= systems-engineering-lab
 
 compose = docker compose --env-file "$(DOCKER_ENV_FILE)" -p "$(COMPOSE_PROJECT)"
 
-.PHONY: help install browsers auth-secret dev dev-docker dev-gateway owner-sqlite owner-docker \
+.PHONY: help install browsers auth-secret dev dev-docker dev-gateway owner-sqlite owner-docker owner-prod \
         services-up services-down services-status services-logs build typecheck test \
         test-e2e test-docker test-pgvector check seed-archive kb-reindex \
         ocr-install ocr-login ocr-whoami ocr-deploy ocr-secret
@@ -55,6 +55,9 @@ owner-sqlite: ## Provision the SQLite owner once, using configured bootstrap cre
 
 owner-docker: services-up ## Provision the PostgreSQL owner once, using configured bootstrap credentials
 	node --env-file="$(DOCKER_ENV_FILE)" --experimental-strip-types server/provision-owner.ts
+
+owner-prod: ## Prompt for production Neon credentials and provision the owner
+	@node --experimental-strip-types server/provision-owner.ts --production
 
 services-up: ## Start PostgreSQL and SeaweedFS in the persistent Compose project
 	$(compose) up -d --wait --build

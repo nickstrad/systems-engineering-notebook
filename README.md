@@ -20,6 +20,7 @@ Use Node.js 22.13+ or 24+. Run `make` to list the local commands.
 | Command | Purpose |
 | --- | --- |
 | `make auth-secret` | Generate a fresh Better Auth secret for `LAB_AUTH_SECRET`. |
+| `make owner-prod` | Prompt for the production Neon URL, email, and password, then create the owner once. |
 | `make install browsers` | Install dependencies and Playwright Chromium. |
 | `make dev` | Start the SQLite workspace with canned answers. |
 | `make dev-docker` | Start PostgreSQL, SeaweedFS, and the app with canned answers. |
@@ -55,7 +56,11 @@ The Next.js App Router serves the UI, tRPC and Better Auth. Use `npm run build` 
 
 Use the **Next.js** preset and the repository root on `main`. Leave the output directory at its Next.js default. Set `LAB_PUBLIC_ORIGIN=https://www.nickstrad-learning-platform.app` in Vercel's Production environment. The bare domain redirects to this host. The auth and tRPC routes accept the configured origin. Use the production domain when testing authenticated routes.
 
-Provide `LAB_AUTH_SECRET`, the live Gateway settings, `LAB_DATABASE=postgres` with the Neon URL in `LAB_POSTGRES_URL`, and the [Cloudflare R2 variables](workers/ocr/README.md#vercel-production-environment). The same guide shows where to set the [Worker secret](workers/ocr/README.md#cloudflare-worker-secret) if you enable hosted OCR. Set the turbopuffer values to enable Library retrieval. Provision the owner once by running `npm run owner:provision` with the production Neon settings and temporary owner credentials in a trusted shell. Keep the credentials and server settings out of `NEXT_PUBLIC_*` variables.
+Provide `LAB_AUTH_SECRET`, the live Gateway settings, `LAB_DATABASE=postgres` with the Neon URL in `LAB_POSTGRES_URL`, and the [Cloudflare R2 variables](workers/ocr/README.md#vercel-production-environment). The same guide shows where to set the [Worker secret](workers/ocr/README.md#cloudflare-worker-secret) if you enable hosted OCR. Set the turbopuffer values to enable Library retrieval. Keep the credentials and server settings out of `NEXT_PUBLIC_*` variables.
+
+#### Create the production owner
+
+Run `make owner-prod` from the repository root in a terminal. Paste the same production Neon connection URL you put in Vercel as `LAB_POSTGRES_URL`. Then enter your sign-in email and a password of 12–128 characters. The command hides the connection URL and password and sends the owner account directly to Neon. Keep the existing `LAB_AUTH_SECRET` in Vercel. The owner email and password are only needed at the prompt.
 
 Set server configuration in the environment or `.env.local`. `LAB_DB_PATH` overrides the SQLite path. Reading originals use a `readings` directory next to the database unless `LAB_BLOB_ROOT` is set. `LAB_MODEL_MODE` defaults to `fixture`. The gateway configuration accepts `AI_GATEWAY_API_KEY` or `AI_API` and defaults to `google/gemini-2.5-flash-lite` through `LAB_MODEL_ID`. `LAB_MODEL_TIMEOUT_MS`, `LAB_MODEL_MAX_OUTPUT_TOKENS`, and `LAB_MODEL_MAX_INPUT_CHARS` control model limits. Fixture mode answers locally with canned examples. Set `LAB_MODEL_MODE=gateway` to use the chosen Gateway model’s general knowledge and web search when useful. Choose from the top models in the chatbox or open **Advanced** for the searchable live catalog, base token prices, and capabilities. The selected model is saved per conversation and recorded on new turns. The search-enabled step receives the current question only. Recent replies and optional reading excerpts are added separately for the answer. Answers appear after generation completes.
 
