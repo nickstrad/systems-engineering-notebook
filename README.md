@@ -25,6 +25,7 @@ Use Node.js 22.13+ or 24+. Run `make` to list the local commands.
 | `make check` | Build and run unit, property, and SQLite browser tests. |
 | `make test-docker` | Verify the Docker-backed app with disposable services and canned answers. |
 | `make services-status` | Check the persistent local Docker services. |
+| `make seed-archive` | Import the archived notebook into the Docker workspace Library. |
 | `make kb-reindex` | Refresh the knowledge index. |
 
 The Docker targets default to `.env.docker.local` and the `systems-engineering-lab` Compose project. Use `DOCKER_ENV_FILE=.env.development.local` if the Docker settings below are in that file. Use `PORT=5182` or `SQLITE_PORT=5174` to change the app port. Stop the current Vite process before switching modes in the same checkout. For first-time owner setup, `make owner-sqlite` and `make owner-docker` use the same credentials described below.
@@ -81,6 +82,8 @@ If you exported the variables in your shell, `docker compose up -d --wait` is su
 Run `npm run test:docker` with Docker and Playwright Chromium installed. It uses temporary loopback ports, disposable credentials and volumes, cached images and fixture answers. It checks authentication, upload replay and conflict, concurrent item updates, and reopening work after recreating the containers. The regular Playwright suite uses SQLite.
 
 ## Notebook archive
+
+Run `make seed-archive` to import a read-only snapshot of the reading catalogs, queue order, notes and other archived documents into the local PostgreSQL workspace. Open **Library** after signing in. Re-running the seed verifies the existing snapshot without changing it. This import keeps the original metadata and stores reading references rather than fetching source files.
 
 The archive preserves the reading catalogs and queues, notes, engineering guidance, templates, design tutorials, and the old Vite reader with its original directory relationships. To build the archived reader locally:
 

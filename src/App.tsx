@@ -5,10 +5,11 @@ import { itemTabs, useSession, type ItemTab } from "./prototype/session";
 import { Conversation, CreateItem, ItemIndex, Library, RecoverSource, Source, Synthesis, Workspace, getItemTab, type ViewProps } from "./prototype/Study";
 import { Action, Heading, Panel } from "./prototype/ui";
 import { LocalConversation, LocalWorkspace, localWorkspacePath } from "./workspace/Workspace";
+import { LocalLibrary, localLibraryPath } from "./workspace/LocalLibrary";
 import { OwnerAccess } from "./workspace/OwnerAccess";
 
 const surfaces = [
-  ["Local workspace", localWorkspacePath], ["Demo workspace", "/workspace"], ["Items", "/items"], ["Library", "/library"], ["Lab", "/lab"],
+  ["Local workspace", localWorkspacePath], ["Demo workspace", "/workspace"], ["Items", "/items"], ["Library", localLibraryPath], ["Lab", "/lab"],
 ] as const;
 
 const slices = [
@@ -72,7 +73,8 @@ export default function App() {
   const [route, query] = path.split("?");
   const params = new URLSearchParams(query);
   const localThreadId = route.startsWith(`${localWorkspacePath}/`) ? route.slice(localWorkspacePath.length + 1) : undefined;
-  const isLocalWorkspace = route === localWorkspacePath || localThreadId !== undefined;
+  const isLocalLibrary = route === localLibraryPath;
+  const isLocalWorkspace = isLocalLibrary || route === localWorkspacePath || localThreadId !== undefined;
   const tab = itemTabs.find((name) => route === `/items/${name}`);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -107,7 +109,7 @@ export default function App() {
       <p className="demo-label">{isLocalWorkspace ? "Saved on this computer" : "Fake data prototype"}</p>
     </header>
     <main className="content" id="workspace-content" tabIndex={-1}>
-      {isLocalWorkspace ? <OwnerAccess>{localThreadId === undefined ? <LocalWorkspace /> :
+      {isLocalWorkspace ? <OwnerAccess>{isLocalLibrary ? <LocalLibrary /> : localThreadId === undefined ? <LocalWorkspace /> :
         <LocalConversation id={localThreadId} reading={params.get("reading") ?? undefined}
           passage={params.get("passage") ?? undefined} item={params.get("item") ?? undefined} />}
       </OwnerAccess> : tab ? <Item {...props} tab={tab} path={path} from={getItemTab(params.get("from"))} />

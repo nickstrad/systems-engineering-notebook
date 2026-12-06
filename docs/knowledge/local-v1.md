@@ -35,3 +35,7 @@ Astra ran the Docker app smoke with canned model output, verifying owner sign-in
 ## Starting the persistent local workspace
 
 Run `make dev-gateway` for the persistent Docker workspace with gateway answers or `make dev-docker` for canned answers. Both commands use `.env.docker.local` and the `systems-engineering-lab` Compose project by default. `make services-down` stops that project and retains its volumes. Run `make dev` to use SQLite and local files.
+
+## Archived notebook Library
+
+`make seed-archive` loads the archived notebook into the persistent PostgreSQL workspace. The seed validates unique catalog IDs and ordered queue references, preserves original record fields and document text, and accepts an exact replay without adding another snapshot. The seeded data is read-only in the authenticated Library. The seed stores reading references and archived notebook files locally.

@@ -23,6 +23,7 @@ Source of truth for decisions, slice acceptance, and review status. The [deliver
 | 2026-12-05 | R3 committed as 6af0c82. R4 started with Sol. Direct SeaweedFS probe verified five conditional-create races. Application adapter verification follows. |
 | 2026-12-05 | R4 reviewed clean. Astra independently verified build, 16 unit/property tests, seven SQLite browser journeys, and the Docker-backed concurrency and restart smoke. All five local slices accepted. |
 | 2026-12-05 | Persistent local services started with named Docker volumes, and owner sign-in plus private workspace query passed on 127.0.0.1:5181. Gateway configuration loaded without making a provider request. Credentials are ignored. |
+| 2026-12-05 | Imported the notebook archive to persistent local PostgreSQL and verified exact replay. The authenticated Library displays 141 reading records, 28 ordered queue entries and 21 archive documents. |
 
 ## 1. Goal
 

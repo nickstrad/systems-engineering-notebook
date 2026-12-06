@@ -2,12 +2,13 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { conversationId, conversationTitle, type ConversationRepository } from "./conversations.ts";
 
+import type { ArchiveLibrary } from "./archive-library.ts";
 import type { DiscussionService } from "./discussion-service.ts";
 import { investigationCommand, itemInput } from "./investigation.ts";
 import type { InvestigationStore } from "./investigation-store.ts";
 import { maxReadingBytes } from "./readings.ts";
 
-const trpc = initTRPC.context<{ conversations: ConversationRepository; ownerId: string | null; discussion?: DiscussionService; investigations?: InvestigationStore }>().create();
+const trpc = initTRPC.context<{ conversations: ConversationRepository; ownerId: string | null; discussion?: DiscussionService; investigations?: InvestigationStore; archiveLibrary?: ArchiveLibrary }>().create();
 const conversationInput = z.object({ conversationId });
 const readingId = z.uuid();
 const owner = trpc.procedure.use(({ ctx, next }) => {
@@ -26,6 +27,12 @@ const investigations = owner.use(({ ctx, next }) => {
 const revision = z.number().int().positive();
 
 export const appRouter = trpc.router({
+  library: trpc.router({
+    archive: owner.query(({ ctx }) => {
+      if (!ctx.archiveLibrary) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      return ctx.archiveLibrary.read();
+    }),
+  }),
   investigations: trpc.router({
     get: investigations.input(conversationInput).query(({ ctx, input }) => ctx.investigations.get(input.conversationId)),
     create: investigations.input(conversationInput.extend({ item: itemInput })).mutation(({ ctx, input }) =>

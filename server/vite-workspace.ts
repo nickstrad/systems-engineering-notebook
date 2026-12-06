@@ -7,6 +7,7 @@ import { createConversationRepository } from "./conversations.ts";
 import { createDiscussionRepository } from "./discussions.ts";
 import { createDiscussionService } from "./discussion-service.ts";
 import { createInvestigationStore } from "./investigation-store.ts";
+import { createArchiveLibrary } from "./archive-library.ts";
 import { createAnswerModel } from "./model.ts";
 import { createWorkspaceAuth, ensureTestOwner, readAuthSecret, readOwnerCredentials } from "./owner-auth.ts";
 import { localReadingBlobs, maxReadingBytes } from "./readings.ts";
@@ -36,12 +37,13 @@ export function workspaceServer(): Plugin {
       const discussion = createDiscussionService(repository, await createDiscussionRepository(connection.sql),
         s3?.blobs ?? localReadingBlobs(env.blobRoot), createAnswerModel(env.model), env.model);
       const investigations = await createInvestigationStore(connection.sql, repository);
-      return { ownerAuth, repository, discussion, investigations };
+      const archiveLibrary = await createArchiveLibrary(connection.sql);
+      return { ownerAuth, repository, discussion, investigations, archiveLibrary };
     })().catch(async (error) => {
       await close();
       throw error;
     });
-    const { ownerAuth, repository, discussion, investigations } = services;
+    const { ownerAuth, repository, discussion, investigations, archiveLibrary } = services;
     httpServer?.once("close", () => void close().catch(() => {
       process.stderr.write("Workspace persistence did not close cleanly.\n");
     }));
@@ -51,7 +53,7 @@ export function workspaceServer(): Plugin {
       router: appRouter,
       createContext: async ({ req }) => ({
         ownerId: await ownerAuth.ownerFrom(fromNodeHeaders(req.headers)),
-        conversations: repository, discussion, investigations,
+        conversations: repository, discussion, investigations, archiveLibrary,
       }),
       maxBodySize: maxReadingBytes * 7,
     });
