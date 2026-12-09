@@ -1,7 +1,10 @@
 {
   "long": [
     "ddia-2",
+    "consensus-in-data-management",
+    "quorum-systems",
     "database-internals",
+    "database-replication-kemme",
     "patterns-distributed-systems",
     "postgresql-14-internals",
     "streaming-systems",
@@ -11,9 +14,13 @@
   ],
   "short": [
     "raft",
+    "protocol-aware-recovery",
+    "viewstamped-replication-revisited",
+    "flexible-paxos",
     "slatedb-design",
     "how-convex-works",
     "elle-inferring-isolation-anomalies-from-experimental-observations",
+    "crdt-overview",
     "turbopuffer-architecture",
     "foundationdb-paper",
     "sqlite-in-durable-objects",

@@ -492,5 +492,125 @@
       3
     ],
     "details": "PVLDB 13(12)"
+  },
+  {
+    "id": "protocol-aware-recovery",
+    "title": "Protocol-Aware Recovery for Consensus-Based Storage",
+    "kind": "paper",
+    "status": "candidate",
+    "author": "Ramnatthan Alagappan et al.",
+    "year": 2018,
+    "source": "https://www.usenix.org/conference/fast18/presentation/alagappan",
+    "details": "FAST 2018; 18 pages",
+    "summary": "Recover safely from disk corruption using consensus-protocol knowledge.",
+    "decision": "Decide when corruption requires repair, quarantine or replica recovery.",
+    "ai": "Inject corrupt or missing log records into a simulated replicated state machine.",
+    "evidence": "Check acknowledged-write preservation, agreement and availability against an independent history.",
+    "minutes": "40–60 min",
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      5,
+      4
+    ],
+    "score": 99
+  },
+  {
+    "id": "viewstamped-replication-revisited",
+    "title": "Viewstamped Replication Revisited",
+    "kind": "paper",
+    "status": "candidate",
+    "author": "Barbara Liskov and James Cowling",
+    "year": 2012,
+    "source": "https://dspace.mit.edu/entities/publication/80846d94-fcd3-40e6-87fb-8d91fe99a5d1",
+    "details": "MIT CSAIL technical report",
+    "summary": "Primary/backup state machine replication with view changes, recovery and reconfiguration.",
+    "decision": "Specify recovery and view-change rules that preserve committed operations.",
+    "ai": "Implement a compact simulator with crash and message-delay schedules.",
+    "evidence": "Check committed-prefix agreement and client history across view changes and restarts.",
+    "minutes": "45–60 min; split as needed",
+    "ratings": [
+      5,
+      5,
+      5,
+      5,
+      4,
+      3
+    ],
+    "score": 96
+  },
+  {
+    "id": "flexible-paxos",
+    "title": "Flexible Paxos: Quorum Intersection Revisited",
+    "kind": "paper",
+    "status": "candidate",
+    "author": "Heidi Howard, Dahlia Malkhi and Alexander Spiegelman",
+    "year": 2016,
+    "source": "https://arxiv.org/abs/1608.06696",
+    "details": "arXiv preprint",
+    "summary": "Paxos requires cross-phase intersection, not universal pairwise intersection.",
+    "decision": "Choose phase-one and phase-two quorum families without breaking agreement.",
+    "ai": "Enumerate configurations and explore small proposer/acceptor executions.",
+    "evidence": "Check all required cross-phase intersections and agreement; measure phase-specific availability.",
+    "minutes": "25–40 min",
+    "ratings": [
+      5,
+      5,
+      5,
+      4,
+      5,
+      2
+    ],
+    "score": 94
+  },
+  {
+    "id": "relaxed-paxos",
+    "title": "Relaxed Paxos: Quorum Intersection Revisited (Again)",
+    "kind": "paper",
+    "status": "potential",
+    "author": "Heidi Howard and Richard Mortier",
+    "year": 2022,
+    "source": "https://arxiv.org/abs/2203.03058",
+    "details": "arXiv preprint",
+    "summary": "Refines cross-round intersection requirements using information learned by proposers.",
+    "decision": "Explain exactly when previously learned values allow relaxing phase-one intersections.",
+    "ai": "Build a small write-once-register model and bounded state exploration.",
+    "evidence": "Check agreement under all enumerated schedules; compare with Flexible Paxos.",
+    "minutes": "35–50 min",
+    "ratings": [
+      5,
+      5,
+      4,
+      4,
+      4,
+      1
+    ],
+    "score": 88
+  },
+  {
+    "id": "crdt-overview",
+    "title": "Conflict-free Replicated Data Types: An Overview",
+    "kind": "paper",
+    "status": "candidate",
+    "author": "Nuno Preguiça",
+    "year": 2018,
+    "source": "https://arxiv.org/abs/1806.10254",
+    "details": "arXiv preprint",
+    "summary": "CRDT design and replication tradeoffs for temporarily divergent replicas.",
+    "decision": "Choose merge semantics that match application intent and distinguish convergence from stronger guarantees.",
+    "ai": "Implement a small CRDT and generate duplicated, delayed or reordered updates within its model.",
+    "evidence": "Check convergence, merge laws where applicable and application invariants using independent state comparisons.",
+    "minutes": "30–45 min",
+    "ratings": [
+      5,
+      5,
+      4,
+      5,
+      5,
+      2
+    ],
+    "score": 93
   }
 ]
